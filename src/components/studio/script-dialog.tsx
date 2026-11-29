@@ -252,7 +252,7 @@ export default function ScriptDialog({
                 onClick={() => setRaw(SCRIPT_SAMPLE)}
                 className="border-amber-300 text-xs"
               >
-                <FileText className="mr-1.5 h-3.5 w-3.5" /> নমুনা বসান
+                <FileText className="mr-1.5 h-3.5 w-3.5" aria-hidden /> নমুনা বসান
               </Button>
               {parsed && (
                 <p className="text-xs font-semibold text-amber-700">
@@ -265,7 +265,7 @@ export default function ScriptDialog({
                 className="bg-orange-600 text-white hover:bg-orange-700"
                 disabled={!raw.trim()}
               >
-                <Sparkles className="mr-2 h-4 w-4" /> পার্স করে দেখান
+                <Sparkles className="mr-2 h-4 w-4" aria-hidden /> পার্স করে দেখান
               </Button>
             </div>
           </div>
@@ -330,7 +330,10 @@ export default function ScriptDialog({
                           );
                         }}
                       >
-                        <SelectTrigger className="h-8 w-[150px] border-amber-200 text-xs">
+                        <SelectTrigger
+                          className="h-8 w-[150px] border-amber-200 text-xs"
+                          aria-label={`${r.name} এর ক্যারেক্টার বাছুন`}
+                        >
                           <SelectValue placeholder="ক্যারেক্টার বাছুন" />
                         </SelectTrigger>
                         <SelectContent>

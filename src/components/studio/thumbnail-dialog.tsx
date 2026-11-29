@@ -353,7 +353,7 @@ export default function ThumbnailDialog({
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-orange-800">
-            <Palette className="h-5 w-5 text-orange-600" /> থাম্বনেইল ডিজাইনার
+            <Palette className="h-5 w-5 text-orange-600" aria-hidden /> থাম্বনেইল ডিজাইনার
           </DialogTitle>
           <DialogDescription>
             YouTube/Facebook-এর জন্য ঝকঝকে থাম্বনেইল — নাম লিখুন, থিম বাছুন,
@@ -366,6 +366,7 @@ export default function ThumbnailDialog({
             <canvas
               ref={canvasRef}
               className="block h-auto w-full"
+              role="img"
               aria-label="থাম্বনেইল প্রিভিউ"
             />
           </div>
@@ -378,13 +379,13 @@ export default function ThumbnailDialog({
                     type="button"
                     onClick={fetchThumbIdeas}
                     disabled={loadingThumbIdeas}
-                    className="inline-flex items-center gap-1 rounded-full border border-orange-300 bg-orange-50 px-2 py-0.5 text-[11px] font-semibold text-orange-700 transition-colors hover:bg-orange-100 disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-full border border-orange-300 bg-orange-50 px-2 py-0.5 text-[11px] font-semibold text-orange-700 transition-colors hover:bg-orange-100 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 focus-visible:outline-none"
                     title="AI ছোট ঝাঁঝালো টাইটেল বানিয়ে দেবে"
                   >
                     {loadingThumbIdeas ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
+                      <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
                     ) : (
-                      <Sparkles className="h-3 w-3" />
+                      <Sparkles className="h-3 w-3" aria-hidden />
                     )}
                     AI টাইটেল
                   </button>
@@ -396,6 +397,7 @@ export default function ThumbnailDialog({
                 placeholder="কার্টুনের নাম"
                 className="border-amber-300"
                 maxLength={48}
+                aria-label="মেইন টাইটেল"
               />
               {thumbIdeas && (
                 <div className="thatta-scroll max-h-44 space-y-1.5 overflow-y-auto pr-1">
@@ -407,7 +409,7 @@ export default function ThumbnailDialog({
                         setTitle(it.title);
                         setSubtitle(it.subtitle);
                       }}
-                      className="w-full rounded-lg border border-amber-200 bg-white px-2 py-1.5 text-left transition-colors hover:border-orange-400 hover:bg-orange-50"
+                      className="w-full rounded-lg border border-amber-200 bg-white px-2 py-1.5 text-left transition-colors hover:border-orange-400 hover:bg-orange-50 focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 focus-visible:outline-none"
                     >
                       <span className="block truncate text-xs font-bold text-amber-950">
                         {it.title}
@@ -428,6 +430,7 @@ export default function ThumbnailDialog({
                 placeholder="বাংলা কার্টুন"
                 className="border-amber-300"
                 maxLength={40}
+                aria-label="সাব-টাইটেল"
               />
             </div>
             <div className="space-y-1.5">
@@ -438,7 +441,8 @@ export default function ThumbnailDialog({
                     key={t.id}
                     type="button"
                     onClick={() => setTheme(t.id)}
-                    className={`rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition-colors ${
+                    aria-pressed={theme === t.id}
+                    className={`rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 ${
                       theme === t.id
                         ? "border-orange-600 bg-orange-50 text-orange-800"
                         : "border-amber-200 bg-white text-amber-800 hover:bg-amber-50"
@@ -457,7 +461,7 @@ export default function ThumbnailDialog({
                   onChange={(e) => setUseFrame(e.target.checked)}
                   className="accent-orange-600"
                 />
-                <ImageIcon className="h-4 w-4 text-amber-600" />
+                <ImageIcon className="h-4 w-4 text-amber-600" aria-hidden />
                 স্টেজের ছবি ব্যাকড্রপ
               </label>
             )}
@@ -465,7 +469,7 @@ export default function ThumbnailDialog({
               onClick={download}
               className="w-full bg-orange-600 text-white hover:bg-orange-700"
             >
-              <Download className="mr-2 h-4 w-4" /> PNG ডাউনলোড
+              <Download className="mr-2 h-4 w-4" aria-hidden /> PNG ডাউনলোড
             </Button>
           </div>
         </div>

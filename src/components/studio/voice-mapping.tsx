@@ -136,7 +136,10 @@ export default function VoiceMapping({
               value={d.voice}
               onValueChange={(v) => updateDesign(d.id, { voice: v })}
             >
-              <SelectTrigger className="h-8 min-w-[150px] flex-1 border-amber-200 text-xs">
+              <SelectTrigger
+                className="h-8 min-w-[150px] flex-1 border-amber-200 text-xs"
+                aria-label={`${d.name} এর কণ্ঠ`}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -156,7 +159,7 @@ export default function VoiceMapping({
               title="নমুনা শুনুন"
               aria-label={`${d.name} এর কণ্ঠ শুনুন`}
             >
-              <Mic className="h-3.5 w-3.5" />
+              <Mic className="h-3.5 w-3.5" aria-hidden />
               {testing === d.id ? "শোনা হচ্ছে..." : ""}
             </Button>
             <Button
@@ -174,7 +177,7 @@ export default function VoiceMapping({
           </div>
         ))}
         <p className="flex items-start gap-1.5 text-[11px] leading-snug text-amber-600">
-          <Volume2 className="mt-0.5 h-3 w-3 shrink-0" />
+          <Volume2 className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
           টিপ: নতুন বিট লেখার পর উপরের <b>সব ভয়েস জেনারেট</b> বোতাম চাপলে সব
           ক্যারেক্টারের সংলাপ একবারে তৈরি হয়।
         </p>

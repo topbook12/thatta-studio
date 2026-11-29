@@ -7,6 +7,7 @@ import CreatorTab from "@/components/tabs/creator-tab";
 import CoursesTab from "@/components/tabs/courses-tab";
 import GalleryTab from "@/components/tabs/gallery-tab";
 import RoadmapDialog from "@/components/roadmap-dialog";
+import PwaInstall from "@/components/pwa-install";
 import StudioErrorBoundary from "@/components/studio/error-boundary";
 import { Clapperboard, GraduationCap, Images, Sparkles, UserRound, WifiOff } from "lucide-react";
 
@@ -65,6 +66,7 @@ export default function Home() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <PwaInstall />
             <RoadmapDialog />
             <div className="hidden items-center gap-1.5 rounded-full border border-amber-300 bg-white/70 px-3 py-1.5 text-xs font-medium text-orange-700 md:flex">
               <Sparkles className="h-3.5 w-3.5 text-amber-500" />

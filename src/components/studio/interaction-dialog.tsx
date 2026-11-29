@@ -121,7 +121,7 @@ export default function InteractionDialog({
               🅰️ শুরু করবে (আক্রমণকারী/উদ্যোক্তা)
             </label>
             <Select value={aUid} onValueChange={setAUid}>
-              <SelectTrigger className="border-amber-300">
+              <SelectTrigger className="border-amber-300" aria-label="শুরু করবে (আক্রমণকারী/উদ্যোক্তা)">
                 <SelectValue placeholder="ক্যারেক্টার বাছুন" />
               </SelectTrigger>
               <SelectContent>
@@ -138,7 +138,7 @@ export default function InteractionDialog({
               🅱️ জুড়ি (রিয়াকশন দেবে)
             </label>
             <Select value={bUid} onValueChange={setBUid}>
-              <SelectTrigger className="border-amber-300">
+              <SelectTrigger className="border-amber-300" aria-label="জুড়ি (রিয়াকশন দেবে)">
                 <SelectValue placeholder="ক্যারেক্টার বাছুন" />
               </SelectTrigger>
               <SelectContent>
@@ -158,7 +158,7 @@ export default function InteractionDialog({
               key={p.id}
               type="button"
               onClick={() => apply(p.id)}
-              className="flex w-full items-center gap-3 rounded-lg border border-amber-200 bg-white p-2.5 text-left transition-colors hover:border-orange-400 hover:bg-orange-50"
+              className="flex w-full items-center gap-3 rounded-lg border border-amber-200 bg-white p-2.5 text-left transition-colors hover:border-orange-400 hover:bg-orange-50 focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 focus-visible:outline-none"
             >
               <span className="text-2xl" aria-hidden>
                 {p.emoji}
@@ -179,7 +179,7 @@ export default function InteractionDialog({
         </div>
 
         <p className="flex items-center gap-1.5 text-[11px] text-amber-600">
-          <Theater className="h-3.5 w-3.5" />
+          <Theater className="h-3.5 w-3.5" aria-hidden />
           নতুন বিটগুলো বর্তমান দৃশ্যের শেষ সময় থেকে বসবে — টাইমলাইনে টেনে ফিনিশিং
           টাচ দিন।
         </p>

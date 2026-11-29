@@ -183,7 +183,8 @@ export default function EasingCurvePicker({
             key={id}
             type="button"
             onClick={() => onChange(id, pts)}
-            className={`rounded-lg border p-1 transition-colors ${
+            aria-pressed={value === id}
+            className={`rounded-lg border p-1 transition-colors focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 focus-visible:outline-none ${
               value === id
                 ? "border-orange-600 bg-orange-50"
                 : "border-amber-200 bg-white hover:border-amber-400"
@@ -204,7 +205,8 @@ export default function EasingCurvePicker({
         <button
           type="button"
           onClick={() => onChange("custom", pts)}
-          className={`rounded-lg border px-2.5 text-xs font-semibold transition-colors ${
+          aria-pressed={value === "custom"}
+          className={`rounded-lg border px-2.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 focus-visible:outline-none ${
             value === "custom"
               ? "border-orange-600 bg-orange-50 text-orange-800"
               : "border-amber-200 bg-white text-amber-800 hover:border-amber-400"

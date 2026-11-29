@@ -112,6 +112,7 @@ export default function PoseEditor({
           ref={canvasRef}
           className="w-full rounded-lg border border-amber-300"
           style={{ aspectRatio: "240/170" }}
+          role="img"
           aria-label="পোজ প্রিভিউ"
         />
         <Button

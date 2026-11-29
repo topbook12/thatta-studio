@@ -231,15 +231,24 @@ const BeatBlock = memo(function BeatBlock({
 
   return (
     <div
-      className={`absolute top-1 h-[36px] select-none touch-none overflow-hidden rounded-lg text-white ${
+      className={`absolute top-1 h-[36px] select-none touch-none overflow-hidden rounded-lg text-white focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 focus-visible:outline-none ${
         selected ? "z-10 ring-2 ring-emerald-500" : ""
       } ${dragging ? "z-20 opacity-80 ring-2 ring-white/80" : "cursor-grab active:cursor-grabbing"}`}
       style={{ left, width }}
+      role="button"
+      tabIndex={0}
+      aria-label={`${beat.actionLabel} — ${beat.actorName}, শুরু ${bnNum(beat.layoutStart.toFixed(1))} সে., দৈর্ঘ্য ${bnNum(dur.toFixed(1))} সে. — বাছতে এন্টার চাপুন`}
       onPointerDown={(e) => onMoveDown(e, beat)}
       onPointerMove={onMoveMove}
       onPointerUp={onMoveEnd}
       onPointerCancel={onMoveEnd}
       onClick={() => onSelect(beat.id, beat.layoutStart)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelect(beat.id, beat.layoutStart);
+        }
+      }}
     >
       {/* background tint (kept separate so text stays fully opaque) */}
       <div className="absolute inset-0" style={{ backgroundColor: beat.actorColor, opacity: 0.92 }} />
@@ -651,7 +660,11 @@ export default function TimelineEditor({
   /* ------------------------- render ------------------------- */
 
   return (
-    <div className="overflow-hidden rounded-xl border border-amber-200 bg-white shadow-sm">
+    <div
+      className="overflow-hidden rounded-xl border border-amber-200 bg-white shadow-sm"
+      role="region"
+      aria-label="টাইমলাইন এডিটর — দৃশ্যের সময়রেখা"
+    >
       {/* header */}
       <div className="flex items-center justify-between gap-2 px-3 pb-1.5 pt-2.5">
         <h3 className="text-sm font-bold text-orange-800">
@@ -810,9 +823,18 @@ export default function TimelineEditor({
                   >
                     {music ? (
                       <div
-                        className="absolute top-[3px] h-[28px] cursor-pointer overflow-hidden rounded-lg border border-teal-300 bg-teal-600/90"
+                        className="absolute top-[3px] h-[28px] cursor-pointer overflow-hidden rounded-lg border border-teal-300 bg-teal-600/90 focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 focus-visible:outline-none"
                         style={{ left: 0, width: Math.max(80, totalDuration * pps) }}
                         onClick={onMusicSelect}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            onMusicSelect?.();
+                          }
+                        }}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`${music.name} — সাউন্ড স্টুডিও খুলুন`}
                         title={`${music.name} — সাউন্ড স্টুডিও`}
                       >
                         <div className="flex h-full items-center justify-between gap-1 px-2">
@@ -879,16 +901,25 @@ export default function TimelineEditor({
                         <div
                           key={evt.id}
                           data-sfx-id={evt.id}
-                          className={`absolute top-[4px] flex h-[26px] cursor-grab touch-none select-none items-center gap-1 rounded-md px-1.5 text-[11px] font-bold text-white shadow-sm active:cursor-grabbing ${
+                          className={`absolute top-[4px] flex h-[26px] cursor-grab touch-none select-none items-center gap-1 rounded-md px-1.5 text-[11px] font-bold text-white shadow-sm active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 focus-visible:outline-none ${
                             evt.auto ? "bg-teal-700" : "bg-orange-700"
                           } ${sfxPreview?.id === evt.id ? "ring-2 ring-emerald-500" : ""}`}
                           style={{ left: at * pps }}
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`${evt.label}, সময় ${bnNum(at.toFixed(1))} সেকেন্ড${evt.auto ? " (অটো-সিঙ্ক)" : ""} — সাউন্ড স্টুডিও খুলুন`}
                           title={`${evt.label} @ ${at.toFixed(1)}s${evt.auto ? " (অটো-সিঙ্ক)" : ""}`}
                           onPointerDown={(e) => onSfxDragDown(e, evt)}
                           onPointerMove={onSfxDragMove}
                           onPointerUp={onSfxDragEnd}
                           onPointerCancel={onSfxDragEnd}
                           onClick={() => onSfxSelect?.(evt.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              onSfxSelect?.(evt.id);
+                            }
+                          }}
                         >
                           <span aria-hidden>{evt.emoji}</span>
                           <span className="max-w-[64px] truncate">{evt.label}</span>
@@ -934,6 +965,7 @@ export default function TimelineEditor({
                 style={{ left: Math.max(0, currentTime * pps - 1) }}
               >
                 <div
+                  role="img"
                   aria-label="প্লেহেড"
                   className={`pointer-events-auto absolute -left-[6px] top-[3px] h-3.5 w-3.5 touch-none rounded-full border-2 border-white bg-rose-500 shadow ${
                     scrubbing ? "cursor-grabbing" : "cursor-grab"

@@ -193,7 +193,7 @@ export default function GalleryTab({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-orange-800">
-            <Sparkles className="mr-1.5 inline h-5 w-5 text-amber-500" />
+            <Sparkles className="mr-1.5 inline h-5 w-5 text-amber-500" aria-hidden />
             কমিউনিটি গ্যালারি
           </h2>
           <p className="text-sm text-amber-700">
@@ -206,25 +206,27 @@ export default function GalleryTab({
             size="sm"
             variant={sort === "recent" ? "default" : "outline"}
             onClick={() => setSort("recent")}
+            aria-pressed={sort === "recent"}
             className={
               sort === "recent"
                 ? "bg-orange-600 text-white hover:bg-orange-700"
                 : "border-amber-300"
             }
           >
-            <Clapperboard className="mr-1.5 h-4 w-4" /> নতুন
+            <Clapperboard className="mr-1.5 h-4 w-4" aria-hidden /> নতুন
           </Button>
           <Button
             size="sm"
             variant={sort === "popular" ? "default" : "outline"}
             onClick={() => setSort("popular")}
+            aria-pressed={sort === "popular"}
             className={
               sort === "popular"
                 ? "bg-orange-600 text-white hover:bg-orange-700"
                 : "border-amber-300"
             }
           >
-            <Flame className="mr-1.5 h-4 w-4" /> জনপ্রিয়
+            <Flame className="mr-1.5 h-4 w-4" aria-hidden /> জনপ্রিয়
           </Button>
           <Button
             size="sm"
@@ -233,7 +235,7 @@ export default function GalleryTab({
             onClick={() => void fetchList()}
             aria-label="রিফ্রেশ"
           >
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className="h-4 w-4" aria-hidden />
           </Button>
         </div>
       </div>
@@ -241,7 +243,7 @@ export default function GalleryTab({
       {/* search + author filter */}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="relative w-full max-w-sm">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-amber-500" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-amber-500" aria-hidden />
           <Input
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -257,7 +259,7 @@ export default function GalleryTab({
             className="border-orange-300 text-orange-700"
             onClick={() => setAuthorFilter(null)}
           >
-            লেখক: {authorFilter} <X className="ml-1.5 h-3.5 w-3.5" />
+            লেখক: {authorFilter} <X className="ml-1.5 h-3.5 w-3.5" aria-hidden />
           </Button>
         )}
         <span className="ml-auto text-xs text-amber-600">
@@ -284,13 +286,13 @@ export default function GalleryTab({
               onClick={() => void fetchList()}
               className="bg-orange-600 text-white hover:bg-orange-700"
             >
-              <RefreshCw className="mr-1.5 h-4 w-4" /> আবার চেষ্টা
+              <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden /> আবার চেষ্টা
             </Button>
           </div>
         </div>
       ) : !online && items.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 p-8 text-center text-amber-800">
-          <WifiOff className="h-8 w-8" />
+          <WifiOff className="h-8 w-8" aria-hidden />
           <p className="font-semibold">অফলাইন মোড</p>
           <p className="text-sm">
             গ্যালারি দেখতে ইন্টারনেট লাগে, তবে স্টুডিও সম্পূর্ণ অফলাইনে চলে।
@@ -370,7 +372,7 @@ export default function GalleryTab({
                     </span>
                   </Button>
                 </div>
-                <p className="text-[11px] text-amber-500">
+                <p className="text-[11px] text-amber-700">
                   {new Date(it.createdAt).toLocaleDateString("bn-BD", {
                     day: "numeric",
                     month: "long",

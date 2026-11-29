@@ -245,7 +245,7 @@ export default function AiCopilot({
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-orange-800">
-            <Bot className="h-5 w-5 text-orange-600" /> AI সহকারী — গল্প লেখায় মসীহ
+            <Bot className="h-5 w-5 text-orange-600" aria-hidden /> AI সহকারী — গল্প লেখায় মসীহ
           </DialogTitle>
           <DialogDescription>
             খালি স্টেজে বসে থাকা কঠিন! AI আইডিয়া দেয়, স্টোরিবোর্ড লেখে, সংলাপ ঝাঁঝালো
@@ -280,9 +280,9 @@ export default function AiCopilot({
                 className="shrink-0 bg-orange-600 text-white hover:bg-orange-700"
               >
                 {loadingIdeas ? (
-                  <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                  <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />
                 ) : (
-                  <Lightbulb className="mr-1.5 h-4 w-4" />
+                  <Lightbulb className="mr-1.5 h-4 w-4" aria-hidden />
                 )}
                 আইডিয়া আনুন
               </Button>
@@ -319,9 +319,9 @@ export default function AiCopilot({
                         className="shrink-0 border-orange-300 text-xs text-orange-700 hover:bg-orange-50"
                       >
                         {loadingBoard === idea.title ? (
-                          <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                          <Loader2 className="mr-1 h-3 w-3 animate-spin" aria-hidden />
                         ) : (
-                          <Wand2 className="mr-1 h-3 w-3" />
+                          <Wand2 className="mr-1 h-3 w-3" aria-hidden />
                         )}
                         স্টোরিবোর্ড
                       </Button>
@@ -351,7 +351,7 @@ export default function AiCopilot({
                     onClick={sendToScriptEditor}
                     className="bg-emerald-600 text-white hover:bg-emerald-700"
                   >
-                    <Send className="mr-1.5 h-4 w-4" /> স্ক্রিপ্ট এডিটরে পাঠান
+                    <Send className="mr-1.5 h-4 w-4" aria-hidden /> স্ক্রিপ্ট এডিটরে পাঠান
                   </Button>
                 </div>
               </div>
@@ -369,7 +369,10 @@ export default function AiCopilot({
                   setAppliedIds(new Set());
                 }}
               >
-                <SelectTrigger className="h-9 w-[220px] border-amber-300 text-xs">
+                <SelectTrigger
+                  className="h-9 w-[220px] border-amber-300 text-xs"
+                  aria-label="পাঞ্চ-আপের দৃশ্য বাছুন"
+                >
                   <SelectValue placeholder="দৃশ্য বাছুন" />
                 </SelectTrigger>
                 <SelectContent>
@@ -386,9 +389,9 @@ export default function AiCopilot({
                 className="bg-orange-600 text-white hover:bg-orange-700"
               >
                 {loadingPunch ? (
-                  <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                  <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />
                 ) : (
-                  <Sparkles className="mr-1.5 h-4 w-4" />
+                  <Sparkles className="mr-1.5 h-4 w-4" aria-hidden />
                 )}
                 পাঞ্চ-আপ করুন
               </Button>
@@ -417,7 +420,7 @@ export default function AiCopilot({
                     key={line.id}
                     className="rounded-xl border border-amber-200 bg-white p-3"
                   >
-                    <p className="text-[11px] font-semibold text-amber-500">
+                    <p className="text-[11px] font-semibold text-amber-700">
                       {line.who ? `${line.who}: ` : ""}
                       <span className="line-through decoration-amber-300">{line.original}</span>
                     </p>

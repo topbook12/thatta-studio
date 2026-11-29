@@ -501,7 +501,7 @@ export default function SoundStudio({
       <DialogContent className="max-w-2xl rounded-2xl border-amber-200">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-orange-900">
-            <AudioLines className="h-5 w-5 text-teal-700" />
+            <AudioLines className="h-5 w-5 text-teal-700" aria-hidden />
             সাউন্ড স্টুডিও
             <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-medium text-teal-800">
               দৃশ্য: {episode.name}
@@ -515,13 +515,13 @@ export default function SoundStudio({
         <Tabs defaultValue="music" className="w-full">
           <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="music" className="gap-1 text-xs">
-              <Music className="h-3.5 w-3.5" /> মিউজিক
+              <Music className="h-3.5 w-3.5" aria-hidden /> মিউজিক
             </TabsTrigger>
             <TabsTrigger value="sfx" className="gap-1 text-xs">
-              <Volume2 className="h-3.5 w-3.5" /> SFX
+              <Volume2 className="h-3.5 w-3.5" aria-hidden /> SFX
             </TabsTrigger>
             <TabsTrigger value="rec" className="gap-1 text-xs">
-              <Mic className="h-3.5 w-3.5" /> রেকর্ড
+              <Mic className="h-3.5 w-3.5" aria-hidden /> রেকর্ড
             </TabsTrigger>
             <TabsTrigger value="tune" className="gap-1 text-xs">
               🎛 টিউন
@@ -556,7 +556,7 @@ export default function SoundStudio({
                       disabled={musicLoading === t.id}
                       aria-label={`${t.name} শুনুন`}
                     >
-                      {isPreviewing ? <Square className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                      {isPreviewing ? <Square className="h-3.5 w-3.5" aria-hidden /> : <Play className="h-3.5 w-3.5" aria-hidden />}
                     </Button>
                     <Button
                       size="sm"
@@ -622,7 +622,7 @@ export default function SoundStudio({
                 onClick={autoSyncSfx}
                 title="থাপ্পড়/হাসি/দৌড়… অ্যাকশনের সাথে মিলিয়ে শব্দ বসায়"
               >
-                <Wand2 className="mr-1.5 h-3.5 w-3.5" /> অটো-সিঙ্ক করুন
+                <Wand2 className="mr-1.5 h-3.5 w-3.5" aria-hidden /> অটো-সিঙ্ক করুন
               </Button>
               <span className="text-[11px] text-amber-700">
                 + বোতামে চাপলে প্লেহেডের সময়ে ({bnNum(playhead.toFixed(1))} সে.) শব্দ বসবে
@@ -653,7 +653,7 @@ export default function SoundStudio({
                       title="প্লেহেডের সময়ে যোগ করুন"
                       aria-label={`${s.name} যোগ করুন`}
                     >
-                      <Plus className="h-3.5 w-3.5" />
+                      <Plus className="h-3.5 w-3.5" aria-hidden />
                     </button>
                   </div>
                 );
@@ -711,9 +711,9 @@ export default function SoundStudio({
                           variant="outline"
                           className="h-7 w-7 shrink-0 border-rose-200 px-0 text-rose-700 hover:bg-rose-50"
                           onClick={() => removeSfx(e.id)}
-                          aria-label="মুছুন"
+                          aria-label="শব্দ-ইফেক্ট মুছুন"
                         >
-                          <X className="h-3.5 w-3.5" />
+                          <X className="h-3.5 w-3.5" aria-hidden />
                         </Button>
                       </div>
                     );
@@ -728,7 +728,10 @@ export default function SoundStudio({
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-bold text-amber-900">কোন সংলাপে বসাবেন:</span>
               <Select value={recTarget} onValueChange={setRecTarget}>
-                <SelectTrigger className="h-8 min-w-[180px] flex-1 border-amber-200 text-xs">
+                <SelectTrigger
+                  className="h-8 min-w-[180px] flex-1 border-amber-200 text-xs"
+                  aria-label="রেকর্ডিং বসানোর সংলাপ"
+                >
                   <SelectValue placeholder="সংলাপ বাছুন" />
                 </SelectTrigger>
                 <SelectContent>
@@ -760,12 +763,12 @@ export default function SoundStudio({
                     onClick={startRecording}
                     disabled={recState === "done"}
                   >
-                    <Mic className="mr-1.5 h-4 w-4" />
+                    <Mic className="mr-1.5 h-4 w-4" aria-hidden />
                     {recState === "done" ? "রেকর্ড হয়ে গেছে" : "রেকর্ড শুরু"}
                   </Button>
                 ) : (
                   <Button size="sm" variant="outline" className="border-rose-300 text-rose-700" onClick={stopRecording}>
-                    <CircleStop className="mr-1.5 h-4 w-4" /> থামান
+                    <CircleStop className="mr-1.5 h-4 w-4" aria-hidden /> থামান
                   </Button>
                 )}
                 {recState !== "idle" && (
@@ -781,7 +784,11 @@ export default function SoundStudio({
                     />
                   </div>
                   {recState === "recording" && (
-                    <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-rose-500" aria-label="রেকর্ড হচ্ছে" />
+                    <span
+                      className="h-2.5 w-2.5 animate-pulse rounded-full bg-rose-500"
+                      role="img"
+                      aria-label="রেকর্ড হচ্ছে"
+                    />
                   )}
                 </div>
               </div>
@@ -832,7 +839,7 @@ export default function SoundStudio({
                           key={b.id}
                           className="flex items-center gap-2 rounded-lg border border-amber-200 px-2 py-1"
                         >
-                          <Mic className="h-3.5 w-3.5 shrink-0 text-teal-700" />
+                          <Mic className="h-3.5 w-3.5 shrink-0 text-teal-700" aria-hidden />
                           <span className="min-w-0 flex-1 truncate text-xs text-amber-950">
                             {bnNum(i + 1)}. {actor?.name ?? "অজানা"} — {b.text.slice(0, 24) || "(সংলাপ নেই)"}{" "}
                             <span className="text-amber-600">({bnNum(clips[b.id].duration.toFixed(1))} সে.)</span>
@@ -844,7 +851,7 @@ export default function SoundStudio({
                             onClick={() => removeRecording(b.id)}
                             aria-label="রেকর্ডিং মুছুন"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden />
                           </Button>
                         </div>
                       );
@@ -877,8 +884,9 @@ export default function SoundStudio({
                         onClick={() => (testingVoice === d.id ? stopTest() : testTunedVoice(d))}
                         disabled={testingVoice !== null && testingVoice !== d.id}
                         title="এই পিচে নমুনা শুনুন"
+                        aria-label={`${d.name} এর নমুনা কণ্ঠ শুনুন`}
                       >
-                        <Play className="h-3 w-3" />
+                        <Play className="h-3 w-3" aria-hidden />
                       </Button>
                       <Button
                         size="sm"
@@ -887,6 +895,7 @@ export default function SoundStudio({
                         onClick={() => rebuildPitched(d)}
                         disabled={rebuilding === d.id}
                         title="এই ক্যারেক্টারের সব সংলাপ নতুন পিচে তৈরি করুন"
+                        aria-label={`${d.name} এর সব সংলাপ নতুন পিচে রিবিল্ড করুন`}
                       >
                         {rebuilding === d.id ? "হচ্ছে..." : "রিবিল্ড"}
                       </Button>
@@ -911,7 +920,8 @@ export default function SoundStudio({
                       <button
                         key={p.label}
                         type="button"
-                        className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                        aria-pressed={(d.voicePitch ?? 0) === p.v}
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 ${
                           (d.voicePitch ?? 0) === p.v
                             ? "border-orange-600 bg-orange-600 text-white"
                             : "border-amber-200 bg-white text-amber-800 hover:bg-amber-100"

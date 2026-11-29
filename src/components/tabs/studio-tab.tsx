@@ -2056,14 +2056,15 @@ export default function StudioTab({
                     : undefined,
                 transformOrigin: "center center",
               }}
-              aria-label="কার্টুন স্টেজ"
+              role="img"
+              aria-label="কার্টুন স্টেজ — প্রিভিউ ক্যানভাস"
             />
             {/* Phase 8 — zoom reset chip (দুই আঙুলে জুম করার পরে ১:১-এ ফেরা) */}
             {stageZoom.zoom !== 1 && (
               <button
                 type="button"
                 onClick={resetStageZoom}
-                className="absolute right-3 top-3 flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur transition hover:bg-black/75"
+                className="absolute right-3 top-3 flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur transition hover:bg-black/75 focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
                 aria-label="স্টেজ জুম রিসেট করুন"
               >
                 <Maximize2 className="h-3.5 w-3.5" aria-hidden />
@@ -2080,11 +2081,11 @@ export default function StudioTab({
             >
               {playing ? (
                 <>
-                  <Pause className="mr-2 h-4 w-4" /> থামান
+                  <Pause className="mr-2 h-4 w-4" aria-hidden /> থামান
                 </>
               ) : (
                 <>
-                  <Play className="mr-2 h-4 w-4" /> প্লে করুন
+                  <Play className="mr-2 h-4 w-4" aria-hidden /> প্লে করুন
                 </>
               )}
             </Button>
@@ -2110,7 +2111,7 @@ export default function StudioTab({
               disabled={!playing && currentTime === 0}
               className="border-amber-300"
             >
-              <Square className="mr-2 h-4 w-4" /> রিসেট
+              <Square className="mr-2 h-4 w-4" aria-hidden /> রিসেট
             </Button>
             <Button
               variant="outline"
@@ -2120,7 +2121,7 @@ export default function StudioTab({
               aria-label="আনডু"
               className="border-amber-300 px-2.5"
             >
-              <Undo2 className="h-4 w-4" />
+              <Undo2 className="h-4 w-4" aria-hidden />
             </Button>
             <Button
               variant="outline"
@@ -2130,7 +2131,7 @@ export default function StudioTab({
               aria-label="রিডু"
               className="border-amber-300 px-2.5"
             >
-              <Redo2 className="h-4 w-4" />
+              <Redo2 className="h-4 w-4" aria-hidden />
             </Button>
             <div className="flex items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-2.5 py-1">
               <span className="text-xs font-semibold text-amber-800">গতি</span>
@@ -2138,7 +2139,7 @@ export default function StudioTab({
                 value={String(playbackRate)}
                 onValueChange={(v) => setPlaybackRate(Number(v))}
               >
-                <SelectTrigger className="h-8 w-[86px] border-amber-200 text-xs">
+                <SelectTrigger className="h-8 w-[86px] border-amber-200 text-xs" aria-label="প্লেব্যাক গতি">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -2158,7 +2159,7 @@ export default function StudioTab({
               disabled={playing || exporting}
               className="bg-orange-600 text-white hover:bg-orange-700"
             >
-              <Download className="mr-2 h-4 w-4" />
+              <Download className="mr-2 h-4 w-4" aria-hidden />
               {exporting ? "এক্সপোর্ট হচ্ছে..." : "ভিডিও এক্সপোর্ট"}
             </Button>
             <Button
@@ -2168,7 +2169,7 @@ export default function StudioTab({
               disabled={playing || exporting}
               className="border-teal-300 text-teal-800 hover:bg-teal-50"
             >
-              <Volume2 className="mr-2 h-4 w-4" /> সব ভয়েস জেনারেট
+              <Volume2 className="mr-2 h-4 w-4" aria-hidden /> সব ভয়েস জেনারেট
             </Button>
             <div className="ml-auto flex items-center gap-2.5">
               <Button
@@ -2177,21 +2178,21 @@ export default function StudioTab({
                 className="border-teal-300 text-teal-800 hover:bg-teal-50"
                 title="মিউজিক, শব্দ-ইফেক্ট, রেকর্ডিং, ভয়েস টিউনিং"
               >
-                <AudioLines className="mr-2 h-4 w-4" /> সাউন্ড স্টুডিও
+                <AudioLines className="mr-2 h-4 w-4" aria-hidden /> সাউন্ড স্টুডিও
               </Button>
               <Button
                 variant="outline"
                 onClick={() => setTemplatesOpen(true)}
                 className="border-orange-300 text-orange-700 hover:bg-orange-50"
               >
-                <LayoutTemplate className="mr-2 h-4 w-4" /> টেমপ্লেট
+                <LayoutTemplate className="mr-2 h-4 w-4" aria-hidden /> টেমপ্লেট
               </Button>
               {lastSaved != null && (
                 <span
                   className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-medium text-emerald-700 md:flex"
                   title="আপনার কাজ প্রতি ৩ সেকেন্ডে ডিভাইসে ব্যাকআপ হচ্ছে"
                 >
-                  <BadgeCheck className="h-3.5 w-3.5" />
+                  <BadgeCheck className="h-3.5 w-3.5" aria-hidden />
                   স্বয়ংক্রিয় সেভ{" "}
                   {new Date(lastSaved).toLocaleTimeString("bn-BD", {
                     hour: "2-digit",
@@ -2206,7 +2207,7 @@ export default function StudioTab({
                 aria-label="ব্যবহার গাইড দেখুন"
                 className="border-amber-300 px-2.5"
               >
-                <Compass className="h-4 w-4" />
+                <Compass className="h-4 w-4" aria-hidden />
               </Button>
               <Button
                 variant="outline"
@@ -2215,7 +2216,7 @@ export default function StudioTab({
                 aria-label="কীবোর্ড শর্টকাট দেখুন"
                 className="border-amber-300 px-2.5"
               >
-                <Keyboard className="h-4 w-4" />
+                <Keyboard className="h-4 w-4" aria-hidden />
               </Button>
               {/* Phase 8 — অফলাইন স্টোরেজ ম্যানেজার */}
               <Button
@@ -2225,17 +2226,17 @@ export default function StudioTab({
                 aria-label="অফলাইন স্টোরেজ ম্যানেজার খুলুন"
                 className="border-amber-300"
               >
-                <HardDrive className="mr-2 h-4 w-4" /> স্টোরেজ
+                <HardDrive className="mr-2 h-4 w-4" aria-hidden /> স্টোরেজ
               </Button>
               <Button
                 variant="outline"
                 onClick={() => setSaveOpen(true)}
                 className="border-amber-300"
               >
-                <Save className="mr-2 h-4 w-4" /> সেভ
+                <Save className="mr-2 h-4 w-4" aria-hidden /> সেভ
               </Button>
               <Button variant="outline" onClick={openLoad} className="border-amber-300">
-                <FolderOpen className="mr-2 h-4 w-4" /> লোড
+                <FolderOpen className="mr-2 h-4 w-4" aria-hidden /> লোড
               </Button>
               {/* Phase 6 — থাম্বনেইল ডিজাইনার */}
               <Button
@@ -2244,7 +2245,7 @@ export default function StudioTab({
                 title="YouTube/Facebook থাম্বনেইল ডিজাইনার"
                 className="border-amber-300"
               >
-                <Palette className="mr-2 h-4 w-4" /> থাম্বনেইল
+                <Palette className="mr-2 h-4 w-4" aria-hidden /> থাম্বনেইল
               </Button>
               {/* Phase 7 — গ্যালারিতে পাবলিশ */}
               <Button
@@ -2252,13 +2253,16 @@ export default function StudioTab({
                 title="কমিউনিটি গ্যালারিতে পাবলিশ করুন"
                 className="bg-orange-600 text-white hover:bg-orange-700"
               >
-                <Share2 className="mr-2 h-4 w-4" /> পাবলিশ
+                <Share2 className="mr-2 h-4 w-4" aria-hidden /> পাবলিশ
               </Button>
             </div>
           </div>
 
           {(playing || exporting) && (
-            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <p
+              className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+              aria-live="polite"
+            >
               {exporting
                 ? "🎥 ভিডিও তৈরি হচ্ছে — শেষ না হওয়া পর্যন্ত অপেক্ষা করুন।"
                 : `▶ চলছে${episodeRef.current ? ` — এপিসোড: দৃশ্য ${bnNum(Math.max(1, scenes.findIndex((es) => es.id === activeSceneId) + 1))}/${bnNum(scenes.length)}` : ""} — ${bnNum(currentTime.toFixed(1))} সে. • এখন অভিনয়ে: ${bnNum(activeBeatIds.size)}টি দৃশ্য`}
@@ -2288,7 +2292,7 @@ export default function StudioTab({
               onClick={() => setTemplatesOpen(true)}
               className="bg-orange-600 text-white hover:bg-orange-700"
             >
-              <LayoutTemplate className="mr-1.5 h-4 w-4" /> টেমপ্লেট দেখুন
+              <LayoutTemplate className="mr-1.5 h-4 w-4" aria-hidden /> টেমপ্লেট দেখুন
             </Button>
             <Button
               size="sm"
@@ -2341,7 +2345,8 @@ export default function StudioTab({
                     key={b.id}
                     type="button"
                     onClick={() => setBackground(b.id)}
-                    className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                    aria-pressed={scene.background === b.id}
+                    className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 ${
                       scene.background === b.id
                         ? "border-orange-600 bg-orange-600 text-white"
                         : "border-amber-200 bg-white text-amber-900 hover:bg-amber-100"
@@ -2365,7 +2370,7 @@ export default function StudioTab({
                         key={t.id}
                         type="button"
                         onClick={() => setSceneEnvironment({ timeOfDay: t.id })}
-                        className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                        className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 ${
                           (scene.environment?.timeOfDay ?? "day") === t.id
                             ? "border-orange-600 bg-orange-600 text-white"
                             : "border-amber-200 bg-white text-amber-900 hover:bg-amber-100"
@@ -2385,7 +2390,7 @@ export default function StudioTab({
                         key={w.id}
                         type="button"
                         onClick={() => setSceneEnvironment({ weather: w.id })}
-                        className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                        className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 ${
                           (scene.environment?.weather ?? "none") === w.id
                             ? "border-teal-600 bg-teal-600 text-white"
                             : "border-amber-200 bg-white text-amber-900 hover:bg-amber-100"
@@ -2455,7 +2460,7 @@ export default function StudioTab({
                     key={d.id}
                     type="button"
                     onClick={() => addDecor(d.id)}
-                    className="rounded-full border border-amber-200 bg-white px-3 py-1.5 text-xs font-medium text-amber-900 transition-colors hover:bg-amber-100"
+                    className="rounded-full border border-amber-200 bg-white px-3 py-1.5 text-xs font-medium text-amber-900 transition-colors hover:bg-amber-100 focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
                   >
                     {d.emoji} + {d.label}
                   </button>
@@ -2489,7 +2494,7 @@ export default function StudioTab({
                             onClick={() => removeDecor(d.uid)}
                             aria-label="ডেকোর মুছুন"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden />
                           </Button>
                         </div>
                         <div>
@@ -2564,7 +2569,7 @@ export default function StudioTab({
                         onClick={onOpenCreator}
                         className="border-orange-300 text-orange-700"
                       >
-                        <UserPlus className="mr-1.5 h-3.5 w-3.5" /> ক্যারেক্টার তৈরি করুন
+                        <UserPlus className="mr-1.5 h-3.5 w-3.5" aria-hidden /> ক্যারেক্টার তৈরি করুন
                       </Button>
                     )}
                     <Button
@@ -2573,7 +2578,7 @@ export default function StudioTab({
                       onClick={() => setTemplatesOpen(true)}
                       className="border-orange-300 text-orange-700"
                     >
-                      <LayoutTemplate className="mr-1.5 h-3.5 w-3.5" /> টেমপ্লেট দেখুন
+                      <LayoutTemplate className="mr-1.5 h-3.5 w-3.5" aria-hidden /> টেমপ্লেট দেখুন
                     </Button>
                   </div>
                 </div>
@@ -2605,9 +2610,9 @@ export default function StudioTab({
                             variant="outline"
                             className="h-7 border-rose-200 px-2 text-rose-700 hover:bg-rose-50"
                             onClick={() => removePlaced(c.uid)}
-                            aria-label="সরান"
+                            aria-label="ক্যারেক্টার সরান"
                           >
-                            <Trash2 className="h-3 w-3" />
+                            <Trash2 className="h-3 w-3" aria-hidden />
                           </Button>
                         </div>
                       </div>
@@ -2623,6 +2628,7 @@ export default function StudioTab({
                             max={95}
                             step={1}
                             onValueChange={(v) => updatePlaced(c.uid, { x: v[0] })}
+                            aria-label="ক্যারেক্টারের অবস্থান (X)"
                           />
                         </div>
                         <div>
@@ -2636,6 +2642,7 @@ export default function StudioTab({
                             max={1.8}
                             step={0.05}
                             onValueChange={(v) => updatePlaced(c.uid, { scale: v[0] })}
+                            aria-label="ক্যারেক্টারের সাইজ"
                           />
                         </div>
                         <div>
@@ -2649,6 +2656,7 @@ export default function StudioTab({
                             max={480}
                             step={10}
                             onValueChange={(v) => updatePlaced(c.uid, { z: v[0] })}
+                            aria-label="ক্যারেক্টারের গভীরতা (3D)"
                           />
                           <p className="mt-1 text-[11px] leading-snug text-amber-600">
                             বাড়ালে ক্যারেক্টার দূরে ছোট হবে, কমালে ক্যামেরার কাছে বড় — সত্যিকারের 3D অনুভূতি!
@@ -2670,7 +2678,10 @@ export default function StudioTab({
                               updatePlaced(c.uid, { prop: v as PropName })
                             }
                           >
-                            <SelectTrigger className="h-8 w-full border-amber-200 text-xs">
+                            <SelectTrigger
+                              className="h-8 w-full border-amber-200 text-xs"
+                              aria-label="হাতের জিনিস"
+                            >
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -2693,7 +2704,7 @@ export default function StudioTab({
                     value={undefined}
                     onValueChange={(v) => addPlaced(v)}
                   >
-                    <SelectTrigger className="border-amber-300">
+                    <SelectTrigger className="border-amber-300" aria-label="যোগ করার জন্য ক্যারেক্টার বাছুন">
                       <SelectValue placeholder="ক্যারেক্টার বাছুন..." />
                     </SelectTrigger>
                     <SelectContent>
@@ -2766,7 +2777,7 @@ export default function StudioTab({
                           onClick={() => removeCameraShot(shot.id)}
                           aria-label="শট মুছুন"
                         >
-                          <Trash2 className="h-3 w-3" />
+                          <Trash2 className="h-3 w-3" aria-hidden />
                         </Button>
                       </div>
                       <div className="grid grid-cols-2 gap-2">
@@ -2783,6 +2794,7 @@ export default function StudioTab({
                               })
                             }
                             className="h-8 border-amber-200 text-xs"
+                            aria-label="শটের শুরু (সেকেন্ড)"
                           />
                         </div>
                         <div>
@@ -2798,6 +2810,7 @@ export default function StudioTab({
                               })
                             }
                             className="h-8 border-amber-200 text-xs"
+                            aria-label="শটের শেষ (সেকেন্ড)"
                           />
                         </div>
                       </div>
@@ -2812,6 +2825,7 @@ export default function StudioTab({
                           max={2.4}
                           step={0.1}
                           onValueChange={(v) => updateCameraShot(shot.id, { zoom: v[0] })}
+                          aria-label="শটের জুম"
                         />
                       </div>
                       <div>
@@ -2825,7 +2839,10 @@ export default function StudioTab({
                             })
                           }
                         >
-                          <SelectTrigger className="h-8 border-amber-200 text-xs">
+                          <SelectTrigger
+                            className="h-8 border-amber-200 text-xs"
+                            aria-label="কার উপর ফোকাস"
+                          >
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -2852,6 +2869,7 @@ export default function StudioTab({
                             onValueChange={(v) =>
                               updateCameraShot(shot.id, { panX: v[0] })
                             }
+                            aria-label="প্যান অবস্থান"
                           />
                         </div>
                       )}
@@ -2873,7 +2891,7 @@ export default function StudioTab({
                 }
                 disabled={scene.characters.length === 0}
               >
-                <Video className="mr-2 h-4 w-4" /> ক্যামেরা শট যোগ করুন
+                <Video className="mr-2 h-4 w-4" aria-hidden /> ক্যামেরা শট যোগ করুন
               </Button>
             </CardContent>
           </Card>
@@ -2896,7 +2914,7 @@ export default function StudioTab({
                     className="border-orange-300 text-xs text-orange-700 hover:bg-orange-50"
                     title="বাংলা সংলাপ পেস্ট করে অটো দৃশ্য বানান"
                   >
-                    <FileText className="mr-1.5 h-3.5 w-3.5" /> স্ক্রিপ্ট পেস্ট
+                    <FileText className="mr-1.5 h-3.5 w-3.5" aria-hidden /> স্ক্রিপ্ট পেস্ট
                   </Button>
                   {online && (
                     <Button
@@ -2906,7 +2924,7 @@ export default function StudioTab({
                       className="border-orange-400 bg-orange-50 text-xs font-semibold text-orange-700 hover:bg-orange-100"
                       title="AI আইডিয়া, স্টোরিবোর্ড ও সংলাপ পাঞ্চ-আপ"
                     >
-                      <Bot className="mr-1.5 h-3.5 w-3.5" /> AI সহকারী
+                      <Bot className="mr-1.5 h-3.5 w-3.5" aria-hidden /> AI সহকারী
                     </Button>
                   )}
                   <Button
@@ -2916,7 +2934,7 @@ export default function StudioTab({
                     className="border-orange-300 text-xs text-orange-700 hover:bg-orange-50"
                     title="দুই ক্যারেক্টারের রেডিমেড ইন্টারঅ্যাকশন"
                   >
-                    <Theater className="mr-1.5 h-3.5 w-3.5" /> দুই-জনের দৃশ্য
+                    <Theater className="mr-1.5 h-3.5 w-3.5" aria-hidden /> দুই-জনের দৃশ্য
                   </Button>
                 </span>
               </CardTitle>
@@ -2952,9 +2970,9 @@ export default function StudioTab({
                             className="h-7 w-7 px-0"
                             onClick={() => moveBeat(b.id, -1)}
                             disabled={i === 0}
-                            aria-label="উপরে"
+                            aria-label="বিট উপরে সরান"
                           >
-                            <ArrowUp className="h-3.5 w-3.5" />
+                            <ArrowUp className="h-3.5 w-3.5" aria-hidden />
                           </Button>
                           <Button
                             size="sm"
@@ -2962,27 +2980,27 @@ export default function StudioTab({
                             className="h-7 w-7 px-0"
                             onClick={() => moveBeat(b.id, 1)}
                             disabled={i === scene.beats.length - 1}
-                            aria-label="নিচে"
+                            aria-label="বিট নিচে সরান"
                           >
-                            <ArrowDown className="h-3.5 w-3.5" />
+                            <ArrowDown className="h-3.5 w-3.5" aria-hidden />
                           </Button>
                           <Button
                             size="sm"
                             variant="outline"
                             className="h-7 w-7 px-0"
                             onClick={() => startEditBeat(b)}
-                            aria-label="সম্পাদনা"
+                            aria-label="বিট সম্পাদনা করুন"
                           >
-                            <Pencil className="h-3.5 w-3.5" />
+                            <Pencil className="h-3.5 w-3.5" aria-hidden />
                           </Button>
                           <Button
                             size="sm"
                             variant="outline"
                             className="h-7 w-7 border-rose-200 px-0 text-rose-700 hover:bg-rose-50"
                             onClick={() => removeBeat(b.id)}
-                            aria-label="মুছুন"
+                            aria-label="বিট মুছুন"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden />
                           </Button>
                         </div>
                       </div>
@@ -3003,7 +3021,7 @@ export default function StudioTab({
                           onClick={() => genBeatVoice(b)}
                           disabled={genBusyId === b.id || !b.text.trim()}
                         >
-                          <Mic className="mr-1 h-3 w-3" />
+                          <Mic className="mr-1 h-3 w-3" aria-hidden />
                           {genBusyId === b.id
                             ? "জেনারেট হচ্ছে..."
                             : hasVoice
@@ -3065,7 +3083,7 @@ export default function StudioTab({
                 {editingBeatId ? "✏️ দৃশ্য সম্পাদনা" : "➕ নতুন দৃশ্য (বিট) যোগ করুন"}
                 {editingBeatId && (
                   <Button size="sm" variant="ghost" onClick={resetBeatForm}>
-                    <X className="mr-1 h-3.5 w-3.5" /> বাতিল
+                    <X className="mr-1 h-3.5 w-3.5" aria-hidden /> বাতিল
                   </Button>
                 )}
               </CardTitle>
@@ -3081,7 +3099,7 @@ export default function StudioTab({
                 <div className="space-y-2">
                   <Label className="text-sm font-semibold text-amber-900">ক্যারেক্টার</Label>
                   <Select value={actorUid} onValueChange={setActorUid}>
-                    <SelectTrigger className="border-amber-300">
+                    <SelectTrigger className="border-amber-300" aria-label="ক্যারেক্টার বাছুন">
                       <SelectValue placeholder="কে অভিনয় করবে?" />
                     </SelectTrigger>
                     <SelectContent>
@@ -3096,7 +3114,7 @@ export default function StudioTab({
                 <div className="space-y-2">
                   <Label className="text-sm font-semibold text-amber-900">অ্যাকশন</Label>
                   <Select value={action} onValueChange={(v) => setAction(v as ActionName)}>
-                    <SelectTrigger className="border-amber-300">
+                    <SelectTrigger className="border-amber-300" aria-label="অ্যাকশন বাছুন">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -3123,7 +3141,7 @@ export default function StudioTab({
                   value={beatAction2}
                   onValueChange={(v) => setBeatAction2(v as ActionName | "_none")}
                 >
-                  <SelectTrigger className="border-violet-300">
+                  <SelectTrigger className="border-violet-300" aria-label="মিক্সড অ্যাকশন বাছুন">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -3153,6 +3171,7 @@ export default function StudioTab({
                     }}
                     placeholder="স্বয়ংক্রিয় — ক্যারেক্টরের শেষ দৃশ্যের পরে"
                     className="h-9 border-amber-300"
+                    aria-label="শুরুর সময় (সেকেন্ড)"
                   />
                   <p className="text-xs text-amber-600">
                     টাইমলাইনে ব্লক টেনেও সময় বদলানো যায়। একই সময় দিলে একাধিক ক্যারেক্টর একসাথে অভিনয় করবে!
@@ -3179,6 +3198,7 @@ export default function StudioTab({
                   max={15}
                   step={0.5}
                   onValueChange={(v) => setDuration(v[0])}
+                  aria-label="দৃশ্যের সময় (সেকেন্ড)"
                 />
               </div>
 
@@ -3192,6 +3212,7 @@ export default function StudioTab({
                   placeholder="যেমন: কী রে গোপাল, আবার কী জগাখিচুড়ি শুরু করেছিস?"
                   rows={2}
                   className="border-amber-300 focus-visible:ring-orange-400"
+                  aria-label="সংলাপ (ডায়ালগ) — বাংলায় লিখুন"
                 />
                 <p className="text-xs text-amber-600">
                   সংলাপ সাবটাইটেল হিসেবে দেখাবে আর 🎙 বাটনে চাপলে বাংলা ভয়েস তৈরি হবে।
@@ -3200,7 +3221,7 @@ export default function StudioTab({
 
               {/* Sprint 5 — per-line voice speaking rate */}
               <div className="flex items-center gap-2.5 rounded-xl border border-teal-200 bg-teal-50/60 p-3">
-                <Volume2 className="h-4 w-4 shrink-0 text-teal-700" />
+                <Volume2 className="h-4 w-4 shrink-0 text-teal-700" aria-hidden />
                 <div className="flex-1 space-y-1">
                   <Label className="text-sm font-semibold text-teal-900">
                     ভয়েসের কথার গতি
@@ -3213,7 +3234,10 @@ export default function StudioTab({
                   value={String(voiceSpeed)}
                   onValueChange={(v) => setVoiceSpeed(Number(v))}
                 >
-                  <SelectTrigger className="h-9 w-[92px] shrink-0 border-teal-300 text-sm">
+                  <SelectTrigger
+                    className="h-9 w-[92px] shrink-0 border-teal-300 text-sm"
+                    aria-label="ভয়েসের কথার গতি"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -3230,7 +3254,7 @@ export default function StudioTab({
               <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50/60 p-3">
                 <button
                   type="button"
-                  className="flex w-full items-center justify-between"
+                  className="flex w-full items-center justify-between focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 rounded-lg"
                   onClick={() => setPoseEditorOpen((o) => !o)}
                   aria-expanded={poseEditorOpen}
                 >
@@ -3274,6 +3298,7 @@ export default function StudioTab({
                     max={95}
                     step={1}
                     onValueChange={(v) => setMoveTo(v[0])}
+                    aria-label="কোথা পর্যন্ত যাবে (X)"
                   />
                   <div className="space-y-2 pt-1">
                     <Label className="text-sm font-semibold text-amber-900">
@@ -3285,7 +3310,8 @@ export default function StudioTab({
                           key={p.id}
                           type="button"
                           onClick={() => setBeatPathStyle(p.id)}
-                          className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                          aria-pressed={beatPathStyle === p.id}
+                          className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 ${
                             beatPathStyle === p.id
                               ? "border-orange-600 bg-orange-600 text-white"
                               : "border-amber-200 bg-white text-amber-900 hover:bg-amber-100"
@@ -3327,6 +3353,7 @@ export default function StudioTab({
                       max={480}
                       step={10}
                       onValueChange={(v) => setMoveZ(v[0])}
+                      aria-label="গভীরে যাবে (3D ডেপথ)"
                     />
                     <p className="text-xs text-teal-700">
                       বাড়ালে ক্যারেক্টার হাঁটতে হাঁটতে দূরে ছোট হয়ে যাবে, কমালে ক্যামেরার দিকে বড় হয়ে আসবে — সিনেমার 3D মুভমেন্ট!
@@ -3350,6 +3377,7 @@ export default function StudioTab({
                   max={2}
                   step={0.05}
                   onValueChange={(v) => setBeatSpeed(v[0])}
+                  aria-label="অ্যানিমেশন স্পিড (এই দৃশ্যের)"
                 />
                 <p className="text-xs text-amber-600">
                   কম = ধীর ও নাটকীয়, বেশি = দ্রুত ও কৌতুকপূর্ণ। ভয়েসের গতি বদলাবে না।
@@ -3382,6 +3410,7 @@ export default function StudioTab({
               onChange={(e) => setProjectName(e.target.value)}
               placeholder="প্রজেক্টের নাম: যেমন — গোপাল ও পুলিশ"
               className="border-amber-300"
+              aria-label="প্রজেক্টের নাম"
             />
             <div className="grid grid-cols-2 gap-2.5">
               <Button
@@ -3389,14 +3418,14 @@ export default function StudioTab({
                 variant="outline"
                 className="border-emerald-300 text-emerald-800 hover:bg-emerald-50"
               >
-                <HardDrive className="mr-2 h-4 w-4" /> ডিভাইসে সেভ
+                <HardDrive className="mr-2 h-4 w-4" aria-hidden /> ডিভাইসে সেভ
               </Button>
               <Button
                 onClick={handleSaveProject}
                 disabled={saving}
                 className="bg-orange-600 text-white hover:bg-orange-700"
               >
-                <Cloud className="mr-2 h-4 w-4" />
+                <Cloud className="mr-2 h-4 w-4" aria-hidden />
                 {saving ? "সেভ হচ্ছে..." : "ক্লাউডে সেভ"}
               </Button>
             </div>
@@ -3413,28 +3442,28 @@ export default function StudioTab({
                   onClick={exportProjectFile}
                   className="border-amber-300 text-amber-900 hover:bg-amber-100"
                 >
-                  <FileDown className="mr-1.5 h-4 w-4" /> ফাইলে নিন
+                  <FileDown className="mr-1.5 h-4 w-4" aria-hidden /> ফাইলে নিন
                 </Button>
                 <Button
                   variant="outline"
                   onClick={() => fileInputRef.current?.click()}
                   className="border-amber-300 text-amber-900 hover:bg-amber-100"
                 >
-                  <FileUp className="mr-1.5 h-4 w-4" /> ফাইল থেকে আনুন
+                  <FileUp className="mr-1.5 h-4 w-4" aria-hidden /> ফাইল থেকে আনুন
                 </Button>
                 <Button
                   variant="outline"
                   onClick={exportCharacterPack}
                   className="border-amber-300 text-amber-900 hover:bg-amber-100"
                 >
-                  <UserPlus className="mr-1.5 h-4 w-4" /> ক্যারেক্টার নিন
+                  <UserPlus className="mr-1.5 h-4 w-4" aria-hidden /> ক্যারেক্টার নিন
                 </Button>
                 <Button
                   variant="outline"
                   onClick={() => charInputRef.current?.click()}
                   className="border-amber-300 text-amber-900 hover:bg-amber-100"
                 >
-                  <UserPlus className="mr-1.5 h-4 w-4" /> ক্যারেক্টার আনুন
+                  <UserPlus className="mr-1.5 h-4 w-4" aria-hidden /> ক্যারেক্টার আনুন
                 </Button>
               </div>
               <p className="text-[11px] text-amber-600">
@@ -3457,10 +3486,10 @@ export default function StudioTab({
           <Tabs value={loadTab} onValueChange={setLoadTab}>
             <TabsList className="grid h-auto w-full grid-cols-2">
               <TabsTrigger value="device" className="gap-1.5 py-2 text-sm">
-                <HardDrive className="h-4 w-4" /> ডিভাইসে ({bnNum(localProjects.length)})
+                <HardDrive className="h-4 w-4" aria-hidden /> ডিভাইসে ({bnNum(localProjects.length)})
               </TabsTrigger>
               <TabsTrigger value="cloud" className="gap-1.5 py-2 text-sm">
-                <Cloud className="h-4 w-4" /> ক্লাউড ({bnNum(projects.length)})
+                <Cloud className="h-4 w-4" aria-hidden /> ক্লাউড ({bnNum(projects.length)})
               </TabsTrigger>
             </TabsList>
 
@@ -3495,9 +3524,9 @@ export default function StudioTab({
                         variant="outline"
                         className="h-8 border-rose-200 text-rose-700 hover:bg-rose-50"
                         onClick={() => deleteLocalProjectById(p.id)}
-                        aria-label="ডিলিট"
+                        aria-label="প্রজেক্ট ডিলিট করুন"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden />
                       </Button>
                     </div>
                   </div>
@@ -3545,9 +3574,9 @@ export default function StudioTab({
                         variant="outline"
                         className="h-8 border-rose-200 text-rose-700 hover:bg-rose-50"
                         onClick={() => deleteProject(p.id)}
-                        aria-label="ডিলিট"
+                        aria-label="প্রজেক্ট ডিলিট করুন"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden />
                       </Button>
                     </div>
                   </div>
@@ -3616,7 +3645,7 @@ export default function StudioTab({
                     value={exportQuality}
                     onValueChange={(v) => setExportQuality(v as "720" | "1080")}
                   >
-                    <SelectTrigger className="border-amber-300">
+                    <SelectTrigger className="border-amber-300" aria-label="ভিডিওর রেজোলিউশন">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -3631,7 +3660,7 @@ export default function StudioTab({
                     value={String(exportFps)}
                     onValueChange={(v) => setExportFps(Number(v))}
                   >
-                    <SelectTrigger className="border-amber-300">
+                    <SelectTrigger className="border-amber-300" aria-label="ভিডিওর ফ্রেমরেট">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -3736,6 +3765,7 @@ export default function StudioTab({
                   onChange={(e) => setExportTitle(e.target.value)}
                   placeholder="যেমন: গোপাল ভাঁড় ও মিথ্যে সাক্ষী"
                   className="border-amber-300"
+                  aria-label="টাইটেল কার্ড"
                 />
                 <p className="text-xs text-amber-600">
                   লিখলে ভিডিওর শুরুতে ২ সেকেন্ডের সুন্দর টাইটেল কার্ড আসবে।
@@ -3760,7 +3790,7 @@ export default function StudioTab({
                     onClick={runFastExport}
                     className="w-full bg-orange-600 text-white hover:bg-orange-700"
                   >
-                    <Film className="mr-2 h-4 w-4" /> MP4 এক্সপোর্ট শুরু করুন
+                    <Film className="mr-2 h-4 w-4" aria-hidden /> MP4 এক্সপোর্ট শুরু করুন
                   </Button>
                   <div className="grid grid-cols-2 gap-2">
                     {/* Phase 6 — সোশ্যাল মিডিয়া GIF */}
@@ -3770,7 +3800,7 @@ export default function StudioTab({
                       disabled={gifBusy || exporting}
                       className="border-teal-300 text-teal-800 hover:bg-teal-50"
                     >
-                      <ImageIcon className="mr-2 h-4 w-4" />
+                      <ImageIcon className="mr-2 h-4 w-4" aria-hidden />
                       {gifBusy ? "GIF হচ্ছে..." : "GIF (সোশ্যাল)"}
                     </Button>
                     {/* Phase 6 — এক ক্লিকে শেয়ার */}
@@ -3781,7 +3811,7 @@ export default function StudioTab({
                       className="border-emerald-300 text-emerald-800 hover:bg-emerald-50"
                       title={canShareMp4 ? "এক্সপোর্ট করা ভিডিও শেয়ার করুন" : "আগে MP4 এক্সপোর্ট করুন"}
                     >
-                      <Share2 className="mr-2 h-4 w-4" /> শেয়ার
+                      <Share2 className="mr-2 h-4 w-4" aria-hidden /> শেয়ার
                     </Button>
                   </div>
                   <p className="text-center text-[11px] text-amber-600">
@@ -3796,7 +3826,7 @@ export default function StudioTab({
                   }}
                   className="w-full bg-orange-600 text-white hover:bg-orange-700"
                 >
-                  <Film className="mr-2 h-4 w-4" /> রিয়েল-টাইম রেকর্ডিং শুরু করুন
+                  <Film className="mr-2 h-4 w-4" aria-hidden /> রিয়েল-টাইম রেকর্ডিং শুরু করুন
                 </Button>
               )}
             </div>
@@ -3888,7 +3918,7 @@ export default function StudioTab({
         <DialogContent className="max-w-md rounded-2xl border-amber-200">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-orange-900">
-              <Keyboard className="h-5 w-5 text-amber-600" /> কীবোর্ড শর্টকাট
+              <Keyboard className="h-5 w-5 text-amber-600" aria-hidden /> কীবোর্ড শর্টকাট
             </DialogTitle>
             <DialogDescription>
               দ্রুত কাজ করার জন্য এই চাবিগুলো মনে রাখুন — টাইপ করার সময় চলবে না।

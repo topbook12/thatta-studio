@@ -216,7 +216,7 @@ export default function SceneStrip({
               <button
                 type="button"
                 onClick={() => switchScene(es.id)}
-                className="flex items-center gap-2 px-3 py-2 text-left"
+                className="flex items-center gap-2 px-3 py-2 text-left focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 focus-visible:outline-none"
                 aria-current={active ? "true" : undefined}
                 title={`${es.name} — ${dur.toFixed(1)} সেকেন্ড`}
               >
@@ -253,7 +253,7 @@ export default function SceneStrip({
                     title="এই দৃশ্যের কপি বানান"
                     aria-label="দৃশ্য কপি করুন"
                   >
-                    <Copy className="h-3.5 w-3.5" />
+                    <Copy className="h-3.5 w-3.5" aria-hidden />
                   </Button>
                   <Button
                     size="sm"
@@ -266,7 +266,7 @@ export default function SceneStrip({
                     title="নাম বদলান"
                     aria-label="দৃশ্যের নাম বদলান"
                   >
-                    <Pencil className="h-3.5 w-3.5" />
+                    <Pencil className="h-3.5 w-3.5" aria-hidden />
                   </Button>
                   <Button
                     size="sm"
@@ -277,7 +277,7 @@ export default function SceneStrip({
                     title="এক ঘর আগে সরান"
                     aria-label="দৃশ্য আগে সরান"
                   >
-                    <ChevronLeft className="h-3.5 w-3.5" />
+                    <ChevronLeft className="h-3.5 w-3.5" aria-hidden />
                   </Button>
                   <Button
                     size="sm"
@@ -288,7 +288,7 @@ export default function SceneStrip({
                     title="এক ঘর পরে সরান"
                     aria-label="দৃশ্য পরে সরান"
                   >
-                    <ChevronRight className="h-3.5 w-3.5" />
+                    <ChevronRight className="h-3.5 w-3.5" aria-hidden />
                   </Button>
                   <Button
                     size="sm"
@@ -305,7 +305,7 @@ export default function SceneStrip({
                     title="দৃশ্য মুছুন"
                     aria-label="দৃশ্য মুছুন"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden />
                   </Button>
                 </div>
               )}
@@ -317,10 +317,10 @@ export default function SceneStrip({
           type="button"
           onClick={handleAdd}
           disabled={scenes.length >= MAX_SCENES}
-          className="flex shrink-0 items-center gap-1.5 rounded-xl border-2 border-dashed border-amber-300 px-3.5 py-2 text-sm font-semibold text-amber-700 transition-colors hover:border-orange-400 hover:bg-orange-50 hover:text-orange-800 disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex shrink-0 items-center gap-1.5 rounded-xl border-2 border-dashed border-amber-300 px-3.5 py-2 text-sm font-semibold text-amber-700 transition-colors hover:border-orange-400 hover:bg-orange-50 hover:text-orange-800 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 focus-visible:outline-none"
           title="পরের দৃশ্য যোগ করুন"
         >
-          <Plus className="h-4 w-4" /> নতুন দৃশ্য
+          <Plus className="h-4 w-4" aria-hidden /> নতুন দৃশ্য
         </button>
       </div>
 

@@ -113,7 +113,7 @@ export default function PublishDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-orange-800">
-            <CloudUpload className="h-5 w-5 text-orange-600" /> গ্যালারিতে পাবলিশ করুন
+            <CloudUpload className="h-5 w-5 text-orange-600" aria-hidden /> গ্যালারিতে পাবলিশ করুন
           </DialogTitle>
           <DialogDescription>
             আপনার সম্পূর্ণ এপিসোড কমিউনিটি গ্যালারিতে যাবে — সবাই দেখতে ও স্টুডিওতে
@@ -123,7 +123,7 @@ export default function PublishDialog({
 
         {offline ? (
           <div className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-800">
-            <WifiOff className="h-4 w-4 shrink-0" />
+            <WifiOff className="h-4 w-4 shrink-0" aria-hidden />
             অফলাইন মোড — গ্যালারিতে পাবলিশ করতে ইন্টারনেট লাগবে। কাজ ডিভাইসেই সেভ থাকবে।
           </div>
         ) : (

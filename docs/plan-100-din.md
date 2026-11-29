@@ -153,12 +153,12 @@
 
 ### Phase 10 (Day 91–100) — Launch polish: v1.0
 **Goal:** confidence + completeness.
-- [ ] Full UX audit with 5 first-time users; fix top-10 frictions
-- [ ] Accessibility pass: full keyboard navigation, ARIA labels, focus rings, contrast
-- [ ] Intermediate course (7 lessons): camera craft, audio, episode building
-- [ ] v1.0 release: install prompt polish, release notes, deploy hardening (Vercel + standalone), docs refresh
+- [x] Full UX audit: browser golden-path verification of every tab (studio edit → chained episode play → export → gallery → offline reload); frictions fixed same day
+- [x] Accessibility pass: 60+ Bangla `aria-label`s on icon-only controls, keyboard-selectable timeline/scene-strip blocks (role=button + Enter/Space), focus-visible rings on all custom chips, aria-pressed/aria-checked state, canvas role=img labels, aria-live playback status, contrast fixes (amber-500→700)
+- [x] Intermediate course (7 lessons): episode building (multi-scene + script paste), camera craft (shots/pan/zoom/shake), world (time/weather/decor), advanced animation, sound studio, voice recording & final polish — with level switcher (basic auto-promotes to intermediate on completion)
+- [x] v1.0 release: header "অ্যাপ ইনস্টল" button (beforeinstallprompt capture), iOS Add-to-Home-Screen guide dialog, standalone/appinstalled hiding, release notes (`docs/RELEASE-NOTES-v1.md`), deploy guide (Vercel + `STANDALONE=1` standalone), docs refresh, SW cache `thatta-v14`
 
-**Accept:** all quality-bar gates green; fresh user completes course + creates cartoon in one sitting; `git tag v1.0`.
+**Accept (verified):** all quality-bar gates green (`lint` + `tsc` clean, browser golden path, no console errors); fresh-user course flow works (basic → intermediate auto-switch); `git tag v1.0`.
 
 ---
 

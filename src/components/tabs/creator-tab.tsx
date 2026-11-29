@@ -67,6 +67,7 @@ function MiniAvatar({ design }: { design: CharacterDesign }) {
       width={78}
       height={100}
       className="rounded-lg border border-amber-200"
+      role="img"
       aria-label={`${design.name} ক্যারেক্টারের ছবি`}
     />
   );
@@ -139,6 +140,7 @@ function CharacterPreview({
       width={420}
       height={520}
       className="w-full rounded-xl border border-amber-200"
+      role="img"
       aria-label="ক্যারেক্টার প্রিভিউ"
     />
   );
@@ -162,7 +164,8 @@ function OptionChips({
           key={label}
           type="button"
           onClick={() => onChange(i)}
-          className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+          aria-pressed={value === i}
+          className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 ${
             value === i
               ? "border-orange-600 bg-orange-600 text-white"
               : "border-amber-200 bg-white text-amber-900 hover:bg-amber-100"
@@ -194,9 +197,10 @@ function ColorSwatches({
           <button
             key={c}
             type="button"
-            aria-label={`রঙ ${c}`}
+            aria-label={`${label ? `${label}: ` : "রঙ "}${c}`}
+            aria-pressed={value === c}
             onClick={() => onChange(c)}
-            className={`h-7 w-7 rounded-full border-2 transition-transform hover:scale-110 ${
+            className={`h-7 w-7 rounded-full border-2 transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 ${
               value === c ? "border-orange-700 ring-2 ring-orange-300" : "border-amber-200"
             }`}
             style={{ backgroundColor: c }}
@@ -292,7 +296,7 @@ export default function CreatorTab() {
         <Card className="border-amber-200">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-orange-800">
-              <Sparkles className="h-4 w-4 text-amber-500" />
+              <Sparkles className="h-4 w-4 text-amber-500" aria-hidden />
               লাইভ প্রিভিউ
             </CardTitle>
           </CardHeader>
@@ -308,7 +312,8 @@ export default function CreatorTab() {
                     key={a.id}
                     type="button"
                     onClick={() => setPreviewAction(a.id)}
-                    className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+                    aria-pressed={previewAction === a.id}
+                    className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 ${
                       previewAction === a.id
                         ? "border-orange-600 bg-orange-600 text-white"
                         : "border-amber-200 bg-white text-amber-900 hover:bg-amber-100"
@@ -326,7 +331,7 @@ export default function CreatorTab() {
               disabled={testingVoice}
               className="w-full border-teal-300 text-teal-800 hover:bg-teal-50"
             >
-              <Volume2 className="mr-2 h-4 w-4" />
+              <Volume2 className="mr-2 h-4 w-4" aria-hidden />
               {testingVoice ? "ভয়েস চলছে..." : "ভয়েস টেস্ট করুন"}
             </Button>
           </CardContent>
@@ -367,7 +372,7 @@ export default function CreatorTab() {
                         className="h-7 px-2 text-xs"
                         onClick={() => startEdit(d)}
                       >
-                        <Pencil className="mr-1 h-3 w-3" />
+                        <Pencil className="mr-1 h-3 w-3" aria-hidden />
                         এডিট
                       </Button>
                       <Button
@@ -383,7 +388,7 @@ export default function CreatorTab() {
                           toast({ title: "মুছে ফেলা হয়েছে", description: `${d.name} ডিলিট হয়েছে।` });
                         }}
                       >
-                        <Trash2 className="mr-1 h-3 w-3" />
+                        <Trash2 className="mr-1 h-3 w-3" aria-hidden />
                         ডিলিট
                       </Button>
                     </div>
@@ -414,6 +419,7 @@ export default function CreatorTab() {
                   onChange={(e) => patch({ name: e.target.value })}
                   placeholder="যেমন: গোপাল, মশিমা, দাদু..."
                   className="border-amber-300 focus-visible:ring-orange-400"
+                  aria-label="ক্যারেক্টারের নাম"
                 />
               </Field>
               <Field label="জেন্ডার">
@@ -421,7 +427,7 @@ export default function CreatorTab() {
                   value={draft.gender}
                   onValueChange={(v) => patch({ gender: v as "male" | "female" })}
                 >
-                  <SelectTrigger className="border-amber-300">
+                  <SelectTrigger className="border-amber-300" aria-label="জেন্ডার">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -556,7 +562,7 @@ export default function CreatorTab() {
               <Field label="ভয়েস (কণ্ঠ)">
                 <div className="flex gap-2">
                   <Select value={draft.voice} onValueChange={(v) => patch({ voice: v })}>
-                    <SelectTrigger className="border-amber-300">
+                    <SelectTrigger className="border-amber-300" aria-label="ভয়েস (কণ্ঠ)">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -576,7 +582,7 @@ export default function CreatorTab() {
                     className="shrink-0 border-teal-300 text-teal-800 hover:bg-teal-50"
                     aria-label="ভয়েস টেস্ট"
                   >
-                    <AudioLines className="h-4 w-4" />
+                    <AudioLines className="h-4 w-4" aria-hidden />
                   </Button>
                 </div>
               </Field>
@@ -587,7 +593,7 @@ export default function CreatorTab() {
                 onClick={handleSave}
                 className="bg-orange-600 text-white hover:bg-orange-700"
               >
-                <Save className="mr-2 h-4 w-4" />
+                <Save className="mr-2 h-4 w-4" aria-hidden />
                 {editingId ? "আপডেট করুন" : "সেভ করুন"}
               </Button>
               <Button
@@ -595,7 +601,7 @@ export default function CreatorTab() {
                 onClick={handleNew}
                 className="border-amber-300 text-amber-900 hover:bg-amber-100"
               >
-                <Eraser className="mr-2 h-4 w-4" />
+                <Eraser className="mr-2 h-4 w-4" aria-hidden />
                 নতুন ক্যারেক্টার
               </Button>
               {editingId && (
