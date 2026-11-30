@@ -755,6 +755,75 @@ export function computePose(action: ActionName, t: number, speaking: boolean): P
       if (blinking(t)) p.eyeState = 'blink';
       break;
     }
+    case 'hug': {
+      // জড়িয়ে ধরছে — arms open wide then wrap around an invisible friend,
+      // chest puffed with warmth, a little rock side-to-side during the hold.
+      // One cycle ≈ 2.4 s: reach (0.5 s) → hold + rock (1.4 s) → release.
+      const cyc = t % 2.4;
+      let grip: number;
+      if (cyc < 0.5) grip = reach(cyc, 0.5, 0.75);
+      else if (cyc < 1.9) grip = 1;
+      else grip = 1 - (cyc - 1.9) / 0.5;
+      const rock = grip >= 1 ? Math.sin(t * 2.1) * 2.4 : 0;
+      p.shoulderL = grip * 95;
+      p.elbowL = grip * 58; // curved wrap, not straight arms
+      p.shoulderR = grip * 88;
+      p.elbowR = grip * 62;
+      p.bodyLean = grip * 3 + rock * 0.4;
+      p.xOff = rock;
+      p.yOff = grip * 1.2;
+      p.expression = 'smile';
+      p.browState = 'raised';
+      p.headTilt = grip * 4 + rock * 0.6;
+      p.mouthOpen = speaking ? 0.2 + 0.6 * Math.abs(Math.sin(t * 11)) : 0.12;
+      if (blinking(t)) p.eyeState = 'blink';
+      break;
+    }
+    case 'sneeze': {
+      // হাঁচছে — the classic comic build-up: chest pulls back, head tips up,
+      // fingers spread… then the whole body whips forward with a squash +
+      // wide-open mouth. Cycle ≈ 1.8 s so the gag repeats inside a 3 s beat.
+      const cyc = t % 1.8;
+      const wind = Math.min(1, cyc / 1.15); // the inhale build
+      const blast = Math.max(0, (cyc - 1.15) / 0.25); // the AH-CHOO
+      const settle = Math.max(0, (cyc - 1.4) / 0.4);
+      p.bodyLean = wind * -7 - blast * 16 + settle * 14;
+      p.headNod = wind * -10 - blast * 14 + settle * 20;
+      p.headTilt = wind * 5 - blast * 3;
+      p.yOff = -wind * 3 + Math.sin(Math.max(0, blast) * Math.PI) * 5;
+      p.squash = blast > 0 ? Math.min(0.4, blast * 1.2) - settle * 0.25 : wind * -0.18;
+      p.shoulderL = 8 + wind * 30 - blast * 12;
+      p.shoulderR = 8 + wind * 34 - blast * 10;
+      p.elbowL = -14 - wind * 26;
+      p.elbowR = -16 - wind * 30; // hand curled near the face pre-blast
+      p.mouthOpen = wind * 0.25 + blast * 0.95 - settle * 0.6;
+      p.mouthWide = blast * 0.5;
+      p.eyeState = blast > 0 && blast < 0.6 ? 'closed' : 'wide';
+      p.browState = blast > 0 ? 'raised' : 'normal';
+      p.expression = blast > 0 ? 'surprised' : 'neutral';
+      if (blinking(t) && blast <= 0) p.eyeState = 'blink';
+      break;
+    }
+    case 'shrug': {
+      // কাঁধ টোলা — palms flip up and out, both shoulders hike to the ears,
+      // head tilts with a puzzled lean; holds the pose and lets it down.
+      const cyc = t % 2.2;
+      const up = cyc < 0.45 ? reach(cyc, 0.45, 0.8) : cyc < 1.7 ? 1 : 1 - (cyc - 1.7) / 0.5;
+      const wobble = up >= 1 ? Math.sin(t * 5.5) * 1.2 : 0;
+      p.shoulderL = up * 52 + wobble;
+      p.shoulderR = up * 52 - wobble;
+      p.elbowL = -up * 46;
+      p.elbowR = -up * 46;
+      p.headTilt = up * 7;
+      p.headNod = -up * 3;
+      p.yOff = up * 1.6;
+      p.expression = 'surprised';
+      p.browState = 'raised';
+      p.eyeState = up >= 1 ? 'wide' : 'open';
+      p.mouthOpen = speaking ? 0.2 + 0.5 * Math.abs(Math.sin(t * 10)) : up * 0.2;
+      if (blinking(t)) p.eyeState = 'blink';
+      break;
+    }
     default: {
       if (blinking(t)) p.eyeState = 'blink';
       break;

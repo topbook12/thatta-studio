@@ -2390,6 +2390,427 @@ function drawMela(ctx: CanvasRenderingContext2D) {
   lightPool(ctx, 560, 655, 200, 70, 0.16);
 }
 
+/** নদীর সাঁকো — bamboo bridge over slow water, far bank of palms (Phase 11) */
+function drawBridge(ctx: CanvasRenderingContext2D) {
+  skyGradient(ctx, '#9ecbe0', '#f5e6c8', 420);
+  sun(ctx, 180, 120);
+  cloud(ctx, 640, 96, 0.8);
+  cloud(ctx, 980, 140, 0.55);
+
+  // ---- far bank ----
+  ctx.fillStyle = '#4d8a3f';
+  ctx.beginPath();
+  ctx.moveTo(0, 430);
+  ctx.quadraticCurveTo(320, 392, 640, 414);
+  ctx.quadraticCurveTo(960, 432, 1280, 408);
+  ctx.lineTo(1280, 470);
+  ctx.lineTo(0, 470);
+  ctx.closePath();
+  ctx.fill();
+  for (let i = 0; i < 7; i++) {
+    bush(ctx, 90 + i * 190, 412 + (i % 2) * 10, 0.9 + (i % 3) * 0.25, '#3f7a35');
+  }
+  // a tall palm leaning over the far bank
+  palm(ctx, 1120, 402, 150, '#8b5e34', '#2f6b2a');
+  haze(ctx, 0, 330, STAGE_W, 110, '234,244,250', 0.45);
+
+  // ---- the river ----
+  const water = ctx.createLinearGradient(0, 440, 0, 640);
+  water.addColorStop(0, '#7fb5c9');
+  water.addColorStop(0.5, '#5f9db8');
+  water.addColorStop(1, '#4a86a3');
+  ctx.fillStyle = water;
+  ctx.fillRect(0, 440, STAGE_W, 200);
+  // slow ripples (baked streaks; the ambient layer animates sparkle)
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.30)';
+  ctx.lineWidth = 3;
+  for (let i = 0; i < 10; i++) {
+    const ry = 462 + i * 18;
+    const rx = (i * 173) % 300 - 60;
+    ctx.beginPath();
+    ctx.moveTo(rx, ry);
+    ctx.quadraticCurveTo(rx + 90, ry - 4, rx + 180, ry);
+    ctx.stroke();
+  }
+  // a small country boat drifting far right
+  ctx.fillStyle = '#6b4423';
+  ctx.beginPath();
+  ctx.moveTo(1060, 588);
+  ctx.quadraticCurveTo(1118, 612, 1180, 586);
+  ctx.quadraticCurveTo(1120, 598, 1060, 588);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#4a3018';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // ---- near bank + landing ----
+  const bank = ctx.createLinearGradient(0, 620, 0, STAGE_H);
+  bank.addColorStop(0, '#c9a76a');
+  bank.addColorStop(1, '#a9834e');
+  ctx.fillStyle = bank;
+  ctx.beginPath();
+  ctx.moveTo(0, 628);
+  ctx.quadraticCurveTo(300, 610, 520, 640);
+  ctx.lineTo(520, STAGE_H);
+  ctx.lineTo(0, STAGE_H);
+  ctx.closePath();
+  ctx.fill();
+  grassTufts(ctx, 30, 660, 26, 1, '#74913c');
+
+  // ---- bamboo bridge posts + planks (crossing the water) ----
+  const deckY = 540;
+  // two robust support poles each side, sunk into the water/bank
+  ctx.strokeStyle = '#7a5a2c';
+  ctx.lineCap = 'round';
+  for (const px of [80, 340, 640, 900, 1180]) {
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.moveTo(px, deckY + 12);
+    ctx.lineTo(px - 6, deckY + 130);
+    ctx.stroke();
+    ctx.strokeStyle = '#5c421e';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(px + 5, deckY + 14);
+    ctx.lineTo(px, deckY + 128);
+    ctx.stroke();
+    ctx.strokeStyle = '#7a5a2c';
+    ctx.lineWidth = 14;
+  }
+  // hand rail
+  ctx.strokeStyle = '#8a6a34';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.moveTo(40, deckY - 62);
+  ctx.quadraticCurveTo(640, deckY - 78, 1240, deckY - 58);
+  ctx.stroke();
+  // rail posts
+  ctx.lineWidth = 8;
+  for (const px of [80, 340, 640, 900, 1180]) {
+    ctx.beginPath();
+    ctx.moveTo(px, deckY);
+    ctx.lineTo(px, deckY - 60);
+    ctx.stroke();
+  }
+  // walking deck — overlapping bamboo planks
+  ctx.fillStyle = '#c9a15e';
+  for (let i = 0; i < 16; i++) {
+    const px = i * 82;
+    const sag = Math.sin(i * 0.42) * 5;
+    ctx.save();
+    ctx.translate(px, deckY + sag);
+    ctx.rotate(Math.sin(i * 0.42) * 0.012);
+    ctx.beginPath();
+    ctx.roundRect(-44, -9, 90, 15, 4);
+    ctx.fill();
+    ctx.strokeStyle = '#7a5a2c';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+    // bamboo node lines
+    ctx.strokeStyle = 'rgba(122, 90, 44, 0.55)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-16, -9);
+    ctx.lineTo(-16, 6);
+    ctx.moveTo(18, -9);
+    ctx.lineTo(18, 6);
+    ctx.stroke();
+    ctx.restore();
+  }
+  softShadow(ctx, 640, 690, 420, 34, 0.14);
+}
+
+/** গ্রামের কুয়া — the village well: brick ring, pulley beam, hanging pot (Phase 11) */
+function drawWell(ctx: CanvasRenderingContext2D) {
+  skyGradient(ctx, '#a9d3e4', '#f7ecd4', 440);
+  sun(ctx, 1050, 110);
+  cloud(ctx, 320, 100, 0.75);
+
+  // distant hut line
+  for (const [hx, hc] of [[80, '#b06a3a'], [420, '#a35f30'], [840, '#b06a3a']] as const) {
+    ctx.fillStyle = hc;
+    ctx.beginPath();
+    ctx.moveTo(hx, 400);
+    ctx.lineTo(hx + 90, 340);
+    ctx.lineTo(hx + 180, 400);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#7a4a26';
+    ctx.fillRect(hx + 30, 400, 34, 0);
+  }
+  haze(ctx, 0, 330, STAGE_W, 120, '240,238,224', 0.5);
+
+  // ground
+  const gnd = ctx.createLinearGradient(0, 430, 0, STAGE_H);
+  gnd.addColorStop(0, '#b8c272');
+  gnd.addColorStop(0.4, '#9db35e');
+  gnd.addColorStop(1, '#86a04e');
+  ctx.fillStyle = gnd;
+  ctx.fillRect(0, 430, STAGE_W, STAGE_H - 430);
+  grassTufts(ctx, 900, 560, 30, 1, '#6d8c3a');
+
+  // dirt patch around the well
+  ctx.fillStyle = 'rgba(150, 108, 62, 0.55)';
+  ctx.beginPath();
+  ctx.ellipse(600, 560, 300, 74, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // ---- pulley beam (two posts + crossbar) ----
+  ctx.strokeStyle = '#6b4a26';
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 16;
+  for (const px of [430, 770]) {
+    ctx.beginPath();
+    ctx.moveTo(px, 560);
+    ctx.lineTo(px, 300);
+    ctx.stroke();
+  }
+  ctx.lineWidth = 14;
+  ctx.beginPath();
+  ctx.moveTo(400, 296);
+  ctx.lineTo(800, 296);
+  ctx.stroke();
+  // little roof over the beam
+  ctx.fillStyle = '#a8442e';
+  ctx.beginPath();
+  ctx.moveTo(386, 292);
+  ctx.lineTo(600, 232);
+  ctx.lineTo(814, 292);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#5f2c1c';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // ---- rope + pulley + hanging pot ----
+  // pulley wheel
+  ctx.strokeStyle = '#4a352b';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(600, 312, 22, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(600, 296);
+  ctx.lineTo(600, 328);
+  ctx.stroke();
+  // rope down to the pot
+  ctx.strokeStyle = '#b98a4a';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(600, 334);
+  ctx.lineTo(600, 452);
+  ctx.stroke();
+  // the pot (koloshi) — hangs mid-air, ready for the story
+  ctx.fillStyle = '#b3653b';
+  ctx.beginPath();
+  ctx.moveTo(-14 + 600, 470);
+  ctx.quadraticCurveTo(-20 + 600, 500, -12 + 600, 512);
+  ctx.lineTo(12 + 600, 512);
+  ctx.quadraticCurveTo(20 + 600, 500, 14 + 600, 470);
+  ctx.quadraticCurveTo(8 + 600, 460, 0 + 600, 460);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#5f2c1c';
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  ctx.beginPath();
+  ctx.ellipse(592, 486, 5, 12, -0.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  // ---- the well ring (front-centre) ----
+  const ringY = 590;
+  // body — weathered bricks
+  ctx.fillStyle = '#9c6b4a';
+  ctx.beginPath();
+  ctx.roundRect(500, ringY, 200, 96, 10);
+  ctx.fill();
+  ctx.strokeStyle = '#5f3d26';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  // brick courses
+  ctx.strokeStyle = 'rgba(95, 61, 38, 0.5)';
+  ctx.lineWidth = 2;
+  for (let r = 1; r < 4; r++) {
+    ctx.beginPath();
+    ctx.moveTo(502, ringY + r * 24);
+    ctx.lineTo(698, ringY + r * 24);
+    ctx.stroke();
+  }
+  for (let cB = 0; cB < 6; cB++) {
+    const bx = 510 + cB * 33;
+    ctx.beginPath();
+    ctx.moveTo(bx, ringY + 4);
+    ctx.lineTo(bx, ringY + 92);
+    ctx.stroke();
+  }
+  // inner dark mouth + rim
+  ctx.fillStyle = '#2c1c12';
+  ctx.beginPath();
+  ctx.ellipse(600, ringY + 2, 92, 26, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#b17a52';
+  ctx.beginPath();
+  ctx.ellipse(600, ringY + 2, 100, 30, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#5f3d26';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  ctx.fillStyle = '#2c1c12';
+  ctx.beginPath();
+  ctx.ellipse(600, ringY + 2, 88, 24, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // a glint of water deep inside
+  ctx.fillStyle = 'rgba(127, 181, 201, 0.5)';
+  ctx.beginPath();
+  ctx.ellipse(600, ringY + 6, 60, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // bucket resting beside the well
+  ctx.fillStyle = '#7d5a32';
+  ctx.beginPath();
+  ctx.moveTo(418, 636);
+  ctx.lineTo(428, 668);
+  ctx.lineTo(452, 668);
+  ctx.lineTo(462, 636);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#4a3018';
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+  softShadow(ctx, 440, 672, 60, 12, 0.2);
+  softShadow(ctx, 600, 692, 150, 18, 0.22);
+}
+
+/** বিকেলের ছাদ — late-afternoon rooftop: kites, string spool, water pots (Phase 11) */
+function drawRooftop(ctx: CanvasRenderingContext2D) {
+  // golden-hour sky
+  const sky = ctx.createLinearGradient(0, 0, 0, 520);
+  sky.addColorStop(0, '#f7b267');
+  sky.addColorStop(0.55, '#f8c98d');
+  sky.addColorStop(1, '#fde4b8');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, STAGE_W, 520);
+  sun(ctx, 200, 170);
+  cloud(ctx, 760, 130, 0.8);
+  // far skyline (rooftops of the para)
+  ctx.fillStyle = '#c98a5e';
+  for (const [bx, bw, bh] of [[-20, 240, 120], [260, 180, 90], [480, 300, 140], [820, 210, 100], [1060, 240, 130]] as const) {
+    ctx.fillRect(bx, 470 - bh, bw, bh);
+    ctx.fillStyle = '#b3744c';
+    ctx.fillRect(bx, 470 - bh - 10, bw, 10);
+    ctx.fillStyle = '#c98a5e';
+  }
+  haze(ctx, 0, 400, STAGE_W, 90, '250,214,164', 0.5);
+
+  // antenna on the tall house
+  ctx.strokeStyle = '#7c5a42';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(630, 330);
+  ctx.lineTo(630, 268);
+  ctx.moveTo(612, 286);
+  ctx.lineTo(648, 286);
+  ctx.moveTo(616, 300);
+  ctx.lineTo(644, 300);
+  ctx.stroke();
+
+  // ---- the roof deck ----
+  const deck = ctx.createLinearGradient(0, 470, 0, STAGE_H);
+  deck.addColorStop(0, '#d9b581');
+  deck.addColorStop(0.35, '#cfa569');
+  deck.addColorStop(1, '#bd9257');
+  ctx.fillStyle = deck;
+  ctx.fillRect(0, 470, STAGE_W, STAGE_H - 470);
+  // cement slab joints
+  ctx.strokeStyle = 'rgba(140, 104, 62, 0.4)';
+  ctx.lineWidth = 2.4;
+  for (let i = 0; i < 7; i++) {
+    ctx.beginPath();
+    ctx.moveTo(i * 200 + 60, 500);
+    ctx.lineTo(i * 200 - 40, STAGE_H);
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(140, 104, 62, 0.28)';
+  for (let i = 0; i < 8; i++) {
+    ctx.beginPath();
+    ctx.ellipse(90 + i * 170, 600 + (i % 3) * 22, 46, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // low parapet wall at the back edge
+  ctx.fillStyle = '#c99a63';
+  ctx.fillRect(0, 452, STAGE_W, 26);
+  ctx.fillStyle = '#a87a48';
+  ctx.fillRect(0, 452, STAGE_W, 6);
+  // potted plants along the parapet
+  for (const px of [140, 950]) {
+    ctx.fillStyle = '#a8442e';
+    ctx.beginPath();
+    ctx.moveTo(px - 16, 470);
+    ctx.lineTo(px + 16, 470);
+    ctx.lineTo(px + 11, 442);
+    ctx.lineTo(px - 11, 442);
+    ctx.closePath();
+    ctx.fill();
+    bush(ctx, px, 442, 0.75, '#3e8a41');
+  }
+
+  // ---- water pots in the corner + bamboo ladder ----
+  for (const [px, potS] of [[1080, 1], [1140, 0.8]] as const) {
+    ctx.save();
+    ctx.translate(px, 640);
+    ctx.scale(potS, potS);
+    ctx.fillStyle = '#b3653b';
+    ctx.beginPath();
+    ctx.moveTo(-24, 0);
+    ctx.quadraticCurveTo(-34, -34, -20, -52);
+    ctx.lineTo(20, -52);
+    ctx.quadraticCurveTo(34, -34, 24, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#5f2c1c';
+    ctx.lineWidth = 3.2;
+    ctx.stroke();
+    ctx.fillStyle = '#8a4a2c';
+    ctx.beginPath();
+    ctx.ellipse(0, -52, 20, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  // ladder leaning on the parapet
+  ctx.strokeStyle = '#8a6a34';
+  ctx.lineWidth = 8;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(760, 700);
+  ctx.lineTo(820, 470);
+  ctx.moveTo(830, 706);
+  ctx.lineTo(884, 480);
+  ctx.stroke();
+  ctx.lineWidth = 5;
+  for (let i = 0; i < 6; i++) {
+    const k = i / 5;
+    ctx.beginPath();
+    ctx.moveTo(764 + 52 * k, 690 - 218 * k);
+    ctx.lineTo(832 + 50 * k, 697 - 215 * k);
+    ctx.stroke();
+  }
+
+  // ---- kite spool + string post (the phase favorite) ----
+  ctx.fillStyle = '#7c2d12';
+  ctx.beginPath();
+  ctx.roundRect(300, 640, 46, 30, 8);
+  ctx.fill();
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(323, 655, 10, 0, Math.PI * 2);
+  ctx.stroke();
+  softShadow(ctx, 330, 676, 70, 12, 0.2);
+  softShadow(ctx, 1110, 654, 110, 14, 0.18);
+}
+
 export function drawAmbient(
   ctx: CanvasRenderingContext2D,
   name: BgName,
@@ -2626,6 +3047,106 @@ export function drawAmbient(
         ctx.fill();
       }
       ctx.globalAlpha = 1;
+      break;
+    case 'bridge':
+      // sunlight sparkling on the water + a pair of egrets crossing
+      for (let i = 0; i < densityCount(12); i++) {
+        const sx = ((i * 191 + t * 40) % STAGE_W);
+        const sy = 470 + ((i * 83) % 150) + Math.sin(t * 2 + i) * 5;
+        ctx.globalAlpha = 0.25 + 0.35 * Math.abs(Math.sin(t * 3.1 + i * 1.7));
+        ctx.fillStyle = '#eaf6ff';
+        ctx.beginPath();
+        ctx.arc(sx, sy, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = 'rgba(250, 250, 240, 0.85)';
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < densityCount(2); i++) {
+        const bx = ((t * 34 + i * 420) % (STAGE_W + 200)) - 100;
+        const by = 210 + i * 54 + Math.sin(t * 1.8 + i) * 10;
+        const flap = Math.sin(t * 6.5 + i * 2) * 4;
+        ctx.beginPath();
+        ctx.moveTo(bx - 8, by - flap);
+        ctx.quadraticCurveTo(bx, by + 2, bx + 8, by - flap);
+        ctx.stroke();
+      }
+      break;
+    case 'well':
+      // a butterfly circles the well mouth + dust motes in the sun
+      for (let i = 0; i < densityCount(6); i++) {
+        const mx = 180 + ((i * 311 + t * 12) % 920);
+        const my = 340 + ((i * 97) % 220);
+        ctx.globalAlpha = 0.14 + 0.12 * Math.abs(Math.sin(t * 2 + i));
+        ctx.fillStyle = '#fff8dc';
+        ctx.beginPath();
+        ctx.arc(mx, my, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      {
+        const bx = 600 + Math.sin(t * 0.9) * 190;
+        const by = 470 + Math.sin(t * 1.7) * 36;
+        const flap = Math.sin(t * 10);
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(Math.sin(t * 0.6) * 0.25);
+        ctx.fillStyle = '#f59e0b';
+        const wy = 6 * (0.35 + 0.65 * Math.abs(flap));
+        ctx.beginPath();
+        ctx.ellipse(-4, -1, 4, wy, -0.5 - flap * 0.3, 0, Math.PI * 2);
+        ctx.ellipse(4, -1, 4, wy, 0.5 + flap * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      break;
+    case 'rooftop':
+      // the golden-hour kite duel: two kites riding the wind high above
+      for (const [i, kc, kx0] of [[0, '#e11d48', 340], [1, '#2563eb', 900]] as const) {
+        const kx = kx0 + Math.sin(t * 0.7 + i * 2.2) * 130;
+        const ky = 150 + i * 90 + Math.sin(t * 1.4 + i * 1.1) * 34;
+        const tilt = Math.sin(t * 1.1 + i) * 0.28;
+        // string down to the spool post
+        ctx.strokeStyle = 'rgba(90, 62, 40, 0.5)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(i === 0 ? 323 : 1100, 640);
+        ctx.quadraticCurveTo((kx + (i === 0 ? 323 : 1100)) / 2, (ky + 500) / 2, kx, ky + 14);
+        ctx.stroke();
+        // the kite (diamond, tail streaming)
+        ctx.save();
+        ctx.translate(kx, ky);
+        ctx.rotate(tilt);
+        ctx.fillStyle = kc;
+        ctx.beginPath();
+        ctx.moveTo(0, -22);
+        ctx.lineTo(16, 2);
+        ctx.lineTo(0, 16);
+        ctx.lineTo(-16, 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(40, 24, 10, 0.65)';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+        ctx.beginPath();
+        ctx.moveTo(0, -22);
+        ctx.lineTo(16, 2);
+        ctx.lineTo(0, 2);
+        ctx.closePath();
+        ctx.fill();
+        // waving tail ribbons
+        ctx.strokeStyle = kc;
+        ctx.lineWidth = 2.4;
+        for (const rb of [-1, 0, 1]) {
+          ctx.beginPath();
+          ctx.moveTo(0, 16);
+          ctx.quadraticCurveTo(rb * 6 + Math.sin(t * 6 + rb) * 5, 30, rb * 9 + Math.sin(t * 5 + rb * 2) * 6, 44);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
       break;
   }
 }
@@ -2956,6 +3477,20 @@ const FG_RENDERERS: Record<BgName, (ctx: CanvasRenderingContext2D) => void> = {
     fgStone(ctx, 1050, 748, 34, 13, '#3a3430');
     fgStone(ctx, 1130, 770, 26, 10, '#332e2a');
   },
+  bridge(ctx) {
+    fgReed(ctx, 58, 748, 1.2, '#2d5c33');
+    fgReed(ctx, 96, 762, 0.9, '#35653b');
+    fgStone(ctx, 1178, 752, 30, 13, '#4a4038');
+    fgTuft(ctx, 1226, 748, 1.05, '#2f5d24');
+  },
+  well(ctx) {
+    fgTuft(ctx, 48, 738, 1.2, '#3f5a26');
+    fgPlant(ctx, 1230, 746, '#8a4b2a');
+  },
+  rooftop(ctx) {
+    fgSack(ctx, 52, 748, 1.1, '#8a5a30');
+    fgPlant(ctx, 1204, 744, '#a8442e');
+  },
   cinema(ctx) {
     // dark seat-back silhouettes framing the bottom edge
     ctx.fillStyle = '#160608';
@@ -3045,6 +3580,11 @@ export function shadowTintFor(name: BgName): string {
       return '44,16,20';
     case 'mela':
       return '58,38,20';
+    case 'bridge':
+      return '36,44,30';
+    case 'well':
+    case 'rooftop':
+      return '58,42,28';
     case 'bazaar':
     case 'kitchen':
       return '62,40,18';
@@ -3081,6 +3621,9 @@ const RENDERERS: Record<BgName, (ctx: CanvasRenderingContext2D) => void> = {
   station: drawStation,
   cinema: drawCinema,
   mela: drawMela,
+  bridge: drawBridge,
+  well: drawWell,
+  rooftop: drawRooftop,
 };
 
 /** Get (or build) the cached background canvas. Client-side only. */

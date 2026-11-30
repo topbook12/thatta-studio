@@ -33,7 +33,11 @@ export type ActionName =
   // Sprint 9 — movement expansion
   | 'carry' // মাথায় বোঝা বইছে (heavy load overhead)
   | 'clap' // হাত তালি দিচ্ছে (applause)
-  | 'salute'; // স্যালুট করছে (crisp salute)
+  | 'salute' // স্যালুট করছে (crisp salute)
+  // Phase 11 — expression pack
+  | 'hug' // জড়িয়ে ধরছে (warm bear hug)
+  | 'sneeze' // হাঁচছে (big comic sneeze)
+  | 'shrug'; // কাঁধ টোলা (I don't know!)
 
 export type BgName =
   | 'village'
@@ -53,7 +57,11 @@ export type BgName =
   // Phase 5 — জগৎ তৈরি
   | 'station' // রেলস্টেশন
   | 'cinema' // সিনেমা হল
-  | 'mela'; // গ্রামের মেলা
+  | 'mela' // গ্রামের মেলা
+  // Phase 11 — জগৎ প্রসারণ
+  | 'bridge' // নদীর সাঁকো (bamboo bridge)
+  | 'well' // গ্রামের কুয়া (village well)
+  | 'rooftop'; // বিকেলের ছাদ (kite-flying rooftop)
 
 /** Easing for beat-level movement (walk path etc.) */
 export type EasingName =
@@ -165,7 +173,12 @@ export type PropName =
   // Phase 5 — জগৎ তৈরি
   | 'tea' // চায়ের কাপ (ধোঁয়া উঠছে)
   | 'mobile' // মোবাইল (স্ক্রিন জ্বলছে)
-  | 'bag'; // ঝোলা ব্যাগ
+  | 'bag' // ঝোলা ব্যাগ
+  // Phase 11 — প্রপ প্যাক
+  | 'fish' // ইলিশ মাছ (shiny hilsa)
+  | 'flute' // বাঁশি (bamboo flute)
+  | 'dhol' // ঢোল (drum)
+  | 'letter'; // চিঠি (folded letter)
 
 /**
  * Phase 5 — ডেকোর লেয়ার: ground-anchored set pieces (গাছ, রিকশা,

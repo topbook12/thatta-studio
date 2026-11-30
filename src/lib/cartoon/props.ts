@@ -600,6 +600,206 @@ function drawBag(ctx: CanvasRenderingContext2D, t: number) {
   grip(ctx, '#eab88a');
 }
 
+/** ইলিশ মাছ — a shiny silver hilsa, the pride of every Bengali kitchen */
+function drawFish(ctx: CanvasRenderingContext2D, t: number) {
+  ctx.rotate(-30 * D + Math.sin(t * 2.2) * 4 * D);
+  // body (facing +x, held by the tail near the hand)
+  ctx.fillStyle = '#c9d6e2';
+  ctx.beginPath();
+  ctx.moveTo(-2, 0);
+  ctx.quadraticCurveTo(6, -12, 26, -8);
+  ctx.quadraticCurveTo(38, -5, 40, 0);
+  ctx.quadraticCurveTo(38, 5, 26, 8);
+  ctx.quadraticCurveTo(6, 12, -2, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+  // silvery sheen (deterministic shimmer)
+  const sheen = 0.35 + Math.sin(t * 3.1) * 0.2;
+  ctx.fillStyle = `rgba(255,255,255,${sheen})`;
+  ctx.beginPath();
+  ctx.ellipse(22, -3, 14, 3, -0.12, 0, Math.PI * 2);
+  ctx.fill();
+  // tail
+  ctx.fillStyle = '#a9bccd';
+  ctx.beginPath();
+  ctx.moveTo(-2, 0);
+  ctx.lineTo(-14, -9);
+  ctx.lineTo(-11, 0);
+  ctx.lineTo(-14, 9);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // gill line + eye
+  ctx.strokeStyle = 'rgba(74,53,43,0.55)';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.arc(9, 0, 6, -1.2, 1.2);
+  ctx.stroke();
+  ctx.fillStyle = '#26170b';
+  ctx.beginPath();
+  ctx.arc(31, -2.5, 1.9, 0, Math.PI * 2);
+  ctx.fill();
+  // scale hints
+  ctx.strokeStyle = 'rgba(120,144,168,0.6)';
+  ctx.lineWidth = 1.2;
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.arc(14 + i * 7, 1, 4, -0.6, 0.9);
+    ctx.stroke();
+  }
+  grip(ctx, '#eab88a');
+}
+
+/** বাঁশি — bamboo flute held angled toward the mouth */
+function drawFlute(ctx: CanvasRenderingContext2D, t: number) {
+  ctx.rotate(-55 * D + Math.sin(t * 3.4) * 2.5 * D); // tilted up to the lips
+  // bamboo tube
+  ctx.fillStyle = '#d9b36c';
+  ctx.beginPath();
+  ctx.roundRect(-7, -56, 14, 74, 6);
+  ctx.fill();
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+  // bamboo joints
+  ctx.strokeStyle = 'rgba(122,90,44,0.8)';
+  ctx.lineWidth = 1.8;
+  for (const jy of [-38, -20, -2]) {
+    ctx.beginPath();
+    ctx.moveTo(-6.5, jy);
+    ctx.lineTo(6.5, jy);
+    ctx.stroke();
+  }
+  // finger holes
+  ctx.fillStyle = '#7a5a2c';
+  for (let i = 0; i < 4; i++) {
+    ctx.beginPath();
+    ctx.arc(0, 8 + i * 7, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // mouth hole + a little music sparkle when playing
+  ctx.fillStyle = '#4a352b';
+  ctx.beginPath();
+  ctx.ellipse(0, -50, 2.6, 3.4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const note = (t * 30) % 46;
+  ctx.globalAlpha = Math.max(0, 0.8 - note / 46);
+  ctx.strokeStyle = '#7c2d12';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(7, -54 - note);
+  ctx.quadraticCurveTo(11, -58 - note, 8, -62 - note);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  grip(ctx, '#eab88a');
+}
+
+/** ঢোল — barrel drum hanging from the hand, beats with a soft thump */
+function drawDhol(ctx: CanvasRenderingContext2D, t: number) {
+  ctx.rotate(Math.sin(t * 7.5) * 3 * D);
+  // rope strap up to the hand
+  ctx.strokeStyle = '#b45309';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(0, 8, 0, 10);
+  ctx.stroke();
+  // barrel body (upright, hanging below the hand)
+  ctx.fillStyle = '#c2873a';
+  ctx.beginPath();
+  ctx.moveTo(-14, 10);
+  ctx.quadraticCurveTo(-18, 26, -13, 44);
+  ctx.lineTo(13, 44);
+  ctx.quadraticCurveTo(18, 26, 14, 10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+  // rope lattice (classic dhol X-lacing)
+  ctx.strokeStyle = '#f5deb3';
+  ctx.lineWidth = 1.6;
+  for (let i = 0; i < 3; i++) {
+    const y0 = 13 + i * 10;
+    const y1 = y0 + 9;
+    ctx.beginPath();
+    ctx.moveTo(-13 + i, y0);
+    ctx.lineTo(13 - i, y1);
+    ctx.moveTo(13 - i, y0);
+    ctx.lineTo(-13 + i, y1);
+    ctx.stroke();
+  }
+  // top skin — pulses with the beat
+  const thump = Math.abs(Math.sin(t * 7.5));
+  ctx.fillStyle = '#f3e3c2';
+  ctx.beginPath();
+  ctx.ellipse(0, 10, 14, 4.5 - thump * 0.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  // bottom skin
+  ctx.fillStyle = '#e8d3aa';
+  ctx.beginPath();
+  ctx.ellipse(0, 44, 12.5, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  grip(ctx, '#eab88a');
+}
+
+/** চিঠি — a folded letter held up, wax seal and all */
+function drawLetter(ctx: CanvasRenderingContext2D, t: number) {
+  ctx.rotate(-18 * D + Math.sin(t * 2.8) * 2.5 * D);
+  // paper (slightly opened fold)
+  ctx.fillStyle = '#fdf6e3';
+  ctx.beginPath();
+  ctx.moveTo(-11, -20);
+  ctx.lineTo(12, -23);
+  ctx.lineTo(13, 6);
+  ctx.lineTo(-10, 9);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+  // fold line + flap
+  ctx.strokeStyle = 'rgba(122,90,44,0.5)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(-10, -8);
+  ctx.lineTo(12, -11);
+  ctx.stroke();
+  // scribbled lines (the letter's content)
+  ctx.strokeStyle = 'rgba(60, 70, 90, 0.55)';
+  ctx.lineWidth = 1.3;
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(-6, -3 + i * 4.5);
+    ctx.lineTo(8 - (i % 2) * 3, -5 + i * 4.5);
+    ctx.stroke();
+  }
+  // wax seal
+  ctx.fillStyle = '#b91c1c';
+  ctx.beginPath();
+  ctx.arc(7, 3, 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#7f1d1d';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  // a tiny flutter when held up
+  ctx.strokeStyle = 'rgba(124, 45, 18, 0.4)';
+  ctx.lineWidth = 1.6;
+  const fw = Math.sin(t * 9) * 2.5;
+  ctx.beginPath();
+  ctx.moveTo(14, -22);
+  ctx.quadraticCurveTo(18 + fw, -26, 15, -30);
+  ctx.stroke();
+  grip(ctx, '#eab88a');
+}
+
 // ---------------- entry point ----------------
 
 /**
@@ -657,6 +857,18 @@ export function drawProp(
       break;
     case 'bag':
       drawBag(ctx, t);
+      break;
+    case 'fish':
+      drawFish(ctx, t);
+      break;
+    case 'flute':
+      drawFlute(ctx, t);
+      break;
+    case 'dhol':
+      drawDhol(ctx, t);
+      break;
+    case 'letter':
+      drawLetter(ctx, t);
       break;
   }
   ctx.restore();

@@ -191,3 +191,44 @@
 - Phase completion = commit + `git tag phase-N` + push to `github.com/topbook12/thatta-studio`.
 
 > 💰 **Monetization: fully off until Day 100.** Product quality first, business later.
+
+---
+
+## 6. Post-v1.0 roadmap — v1.1 (Phase 11) ✅ shipped
+
+**Focus:** কমিক্স স্টুডিও — speech bubbles, printable comic pages, world expansion.
+
+- [x] **লাইভ কমিক সংলাপ বাবল** — the speaker's dialogue now pops in as a comic
+  speech bubble anchored to the character's head (cream bubble, dark outline,
+  bold name line, wrapped Bangla text, tail pointing at the speaker, back-out
+  pop animation). Toolbar toggle ("বাবল"), persisted per device; the bottom
+  subtitle bar returns when off.
+- [x] **বাবল এক্সপোর্টেও** — MP4 export draws bubbles instead of the burned
+  subtitle bar (new "💬 সংলাপ বাবল" switch in the export dialog, default on).
+  Deterministic → identical output every run.
+- [x] **কমিক পেজ এক্সপোর্ট (JPG)** — one click in the export dialog turns the
+  episode into a printable A4 comic page: halftone cream paper, double comic
+  border, orange title banner, 2-column panels (up to 6 scenes) rendered at
+  each scene's most dialogue-rich moment with bubbles baked in, caption boxes
+  (scene name + line), studio footer. Uses the same deterministic engine as
+  video export.
+- [x] **কমিক PDF (প্রিন্ট-রেডি)** — the same page wrapped into a real single-page
+  PDF (DCTDecode) with a ~60-line dependency-free writer (`jpegToPdfBlob`);
+  xref offsets byte-verified.
+- [x] **নতুন জগৎ (১৬→১৯)**: নদীর সাঁকো (bamboo bridge over water with boat +
+  egrets + water sparkle), গ্রামের কুয়া (brick well with pulley beam, hanging
+  pot, circling butterfly), বিকেলের ছাদ (golden-hour rooftop with the
+  signature ঘুড়ি kite duel flying overhead, ladder, water pots).
+- [x] **নতুন প্রপ (১৮)**: ইলিশ মাছ (shimmering hilsa), বাঁশি (flute with music
+  sparkle), ঢোল (thumping drum), চিঠি (wax-sealed letter).
+- [x] **নতুন অ্যাকশন (৩১)**: জড়িয়ে ধরা (warm bear-hug with rock), হাঁচি (comic
+  wind-up → blast → settle), কাঁধ টোলা (shoulder-shrug hold); hug/shrug also
+  blendable as secondary actions.
+
+**Accept (verified in browser):** bubble pops above the laughing speaker and
+reads crisply; toggle off → subtitle bar returns; export dialog renders the
+bubble switch; comic JPG + PDF both export with success toasts, the page
+visually verified (header, panel with rooftop scene + kite + bubble, caption,
+footer); PDF xref offsets byte-verified offline; bridge/well/rooftop all paint
+with living ambience; fish prop follows the hand pose; mobile toolbar collapses
+the bubble toggle to icon-only. `tsc` + `eslint` clean.

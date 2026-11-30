@@ -293,7 +293,14 @@ export class CartoonStage {
   /** zoom level carried across gestures (persists until reset) */
   private pinchAccZoom = 1;
   /** Sprint 7 — while exporting, deterministic shake + overlay switches */
-  private exportOpts: { shake: boolean; hideNameTags: boolean; hideSubs?: boolean } | null = null;
+  private exportOpts: {
+    shake: boolean;
+    hideNameTags: boolean;
+    hideSubs?: boolean;
+    speechBubbles?: boolean;
+  } | null = null;
+  /** Phase 11 — comic speech bubbles replace the bottom subtitle bar */
+  private showBubbles = true;
   /** cached cinematic vignette (depends only on stage size) */
   private vignette: CanvasGradient | null = null;
   /** cached scene colour-grade gradients (per background name) */
@@ -348,7 +355,7 @@ export class CartoonStage {
    */
   renderExportFrame(
     t: number,
-    opts?: { hideNameTags?: boolean; hideSubs?: boolean },
+    opts?: { hideNameTags?: boolean; hideSubs?: boolean; speechBubbles?: boolean },
   ) {
     // NOTE: empty scenes still render (background + characters) — an episode
     // may contain a pure establishing shot with zero beats.
@@ -363,6 +370,7 @@ export class CartoonStage {
       shake: true,
       hideNameTags: !!opts?.hideNameTags,
       hideSubs: !!opts?.hideSubs,
+      speechBubbles: !!opts?.speechBubbles,
     };
     this.sceneTime = clamp(t, 0, Math.max(0.001, this.totalDuration() - 0.001));
     this.render();
@@ -458,6 +466,11 @@ export class CartoonStage {
   /** which beat's walk-target flag should be visible/draggable on stage */
   setEditBeat(beatId: string | null) {
     this.editBeatId = beatId;
+  }
+
+  /** Phase 11 — toggle comic speech bubbles on the live stage */
+  setShowBubbles(on: boolean) {
+    this.showBubbles = on;
   }
 
   /**
@@ -1139,9 +1152,30 @@ export class CartoonStage {
       }
     }
 
-    // speaker pills (export can hide them for a clean picture)
+    // dialogue overlay selection: the most recently started active beat with
+    // dialogue. Phase 11 — comic speech bubble anchored to the speaker's head
+    // replaces the bottom subtitle bar when bubbles are on (and hides that
+    // speaker's name pill, since the bubble carries the name itself).
+    let sub: BeatWindow | null = null;
+    for (const w of active) {
+      if (w.beat.text.trim() && (!sub || w.start > sub.start)) sub = w;
+    }
+    const bubbleOn = this.exportOpts
+      ? this.exportOpts.speechBubbles === true
+      : this.showBubbles;
+    const bubbleUid =
+      bubbleOn && sub
+        ? (rendered.find((x) => x.uid === sub.beat.actorUid)?.uid ?? null)
+        : null;
+
+    // speaker pills (export can hide them for a clean picture); the bubble
+    // speaker's pill is skipped — the bubble carries the name itself
     for (const r of rendered) {
-      if (r.speaking && !this.exportOpts?.hideNameTags) {
+      if (
+        r.speaking &&
+        !this.exportOpts?.hideNameTags &&
+        !(bubbleOn && r.uid === bubbleUid)
+      ) {
         this.drawSpeakerPill(
           r.name,
           this.worldToScreenX(r.wx),
@@ -1172,14 +1206,19 @@ export class CartoonStage {
       }
     }
 
-    // subtitle: the most recently started active beat with dialogue
-    // (export can suppress it — the dedicated burned-in bar takes over)
-    let sub: BeatWindow | null = null;
-    for (const w of active) {
-      if (w.beat.text.trim() && (!sub || w.start > sub.start)) sub = w;
-    }
-    if (sub && !this.exportOpts?.hideSubs) {
-      this.drawSubtitle(sub.beat.text);
+    if (sub) {
+      const r = bubbleUid ? rendered.find((x) => x.uid === bubbleUid) : undefined;
+      if (r) {
+        this.drawSpeechBubble(
+          sub.beat.text,
+          r.name,
+          this.worldToScreenX(r.wx),
+          this.worldToScreenY(r.gy - 232 * r.s),
+          Math.max(0, this.sceneTime - sub.start),
+        );
+      } else if (!this.exportOpts?.hideSubs) {
+        this.drawSubtitle(sub.beat.text);
+      }
     }
 
     // Sprint 7 — cinematic vignette: soft warm edge that pulls focus inward
@@ -1482,6 +1521,117 @@ export class CartoonStage {
     lines.forEach((line, i) => {
       ctx.fillText(line, STAGE_W / 2, y0 + 14 + lh / 2 + i * lh);
     });
+  }
+
+  /**
+   * Phase 11 — কমিক সংলাপ বাবল: a hand-drawn style speech bubble anchored
+   * to the speaker's head. Cream bubble + dark comic outline + bold name
+   * line + wrapped Bangla dialogue + a little tail pointing at the head.
+   * Pops in with a soft overshoot (deterministic → identical in exports).
+   */
+  private drawSpeechBubble(
+    text: string,
+    name: string,
+    headX: number,
+    headY: number,
+    /** seconds since this beat became active (drives the pop-in) */
+    lt: number,
+  ) {
+    const ctx = this.ctx;
+    const k = Math.min(1, lt / 0.22);
+    // scale grows out of the tail tip with a tiny back-out overshoot
+    const pop = 0.78 + 0.24 * easingByName('backOut')(k);
+    const alpha = Math.min(1, lt / 0.08);
+
+    // ---- text layout ----
+    let fontSize = 25;
+    ctx.font = `600 ${fontSize}px "Hind Siliguri", sans-serif`;
+    const maxW = 380;
+    let lines = wrapText(ctx, text, maxW);
+    if (lines.length > 3) {
+      fontSize = 20;
+      ctx.font = `600 ${fontSize}px "Hind Siliguri", sans-serif`;
+      lines = wrapText(ctx, text, maxW + 60).slice(0, 4);
+    }
+    ctx.font = `700 21px "Hind Siliguri", sans-serif`;
+    const nameW = ctx.measureText(name + ':').width;
+    const lh = fontSize * 1.42;
+    const textW = Math.max(
+      ...lines.map((l) => {
+        ctx.font = `600 ${fontSize}px "Hind Siliguri", sans-serif`;
+        return ctx.measureText(l).width;
+      }),
+    );
+    const padX = 22;
+    const padY = 16;
+    const nameLH = 26;
+    const boxW = Math.max(nameW, textW) + padX * 2;
+    const boxH = nameLH + lines.length * lh + padY * 2;
+
+    // ---- placement: bubble floats above the head, tail tip below it ----
+    const tipY = headY - 14; // just above the hair
+    let boxBottom = tipY - 12;
+    let bx = clamp(headX, boxW / 2 + 10, STAGE_W - boxW / 2 - 10);
+    let boxTop = boxBottom - boxH;
+    if (boxTop < 10) {
+      // camera zoomed in — slide the bubble beside the head instead
+      const side = headX < STAGE_W / 2 ? 1 : -1;
+      bx = clamp(
+        headX + side * (boxW / 2 + 96),
+        boxW / 2 + 10,
+        STAGE_W - boxW / 2 - 10,
+      );
+      boxTop = clamp(tipY - boxH * 0.55, 10, STAGE_H - boxH - 10);
+      boxBottom = boxTop + boxH;
+    }
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    // pop scales around the tail tip so the bubble grows out of the head
+    ctx.translate(bx, tipY);
+    ctx.scale(pop, pop);
+    ctx.translate(-bx, -tipY);
+
+    // ---- tail (drawn first, under the bubble body) ----
+    const tailTipX = clamp(headX, bx - boxW / 2 + 26, bx + boxW / 2 - 26);
+    ctx.fillStyle = '#fffdf5';
+    ctx.strokeStyle = '#26170b';
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(tailTipX - 13, boxBottom - 4);
+    ctx.lineTo(bx === tailTipX ? bx : tailTipX, tipY);
+    ctx.lineTo(tailTipX + 13, boxBottom - 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // hide the seam between tail and body
+    ctx.fillStyle = '#fffdf5';
+    ctx.fillRect(tailTipX - 12, boxBottom - 9, 24, 8);
+
+    // ---- bubble body ----
+    ctx.fillStyle = '#fffdf5';
+    ctx.strokeStyle = '#26170b';
+    ctx.beginPath();
+    ctx.roundRect(bx - boxW / 2, boxTop, boxW, boxH, 18);
+    ctx.fill();
+    ctx.lineWidth = 3.4;
+    ctx.stroke();
+
+    // ---- text ----
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    const tx = bx - boxW / 2 + padX;
+    ctx.fillStyle = '#9a3412';
+    ctx.font = `700 21px "Hind Siliguri", sans-serif`;
+    ctx.fillText(name + ':', tx, boxTop + padY + nameLH / 2);
+    ctx.fillStyle = '#1c1917';
+    ctx.font = `600 ${fontSize}px "Hind Siliguri", sans-serif`;
+    lines.forEach((line, i) => {
+      ctx.fillText(line, tx, boxTop + padY + nameLH + lh / 2 + i * lh);
+    });
+
+    ctx.restore();
   }
 
   private drawWatermark() {

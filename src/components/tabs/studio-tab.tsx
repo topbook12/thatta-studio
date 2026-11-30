@@ -64,6 +64,12 @@ import {
   type ExportSubtitle,
 } from "@/lib/cartoon/exporter";
 import { exportGif } from "@/lib/cartoon/gif-exporter";
+import {
+  buildComicPageJpeg,
+  jpegToPdfBlob,
+  COMIC_H,
+  COMIC_W,
+} from "@/lib/cartoon/comic";
 import PublishDialog from "@/components/studio/publish-dialog";
 import ThumbnailDialog from "@/components/studio/thumbnail-dialog";
 import {
@@ -151,6 +157,7 @@ import {
   Keyboard,
   LayoutTemplate,
   Maximize2,
+  MessageSquare,
   Mic,
   Palette,
   Pause,
@@ -396,6 +403,20 @@ export default function StudioTab({
   const [storageOpen, setStorageOpen] = useState(false);
   const [stageZoom, setStageZoom] = useState({ zoom: 1, panX: 0, panY: 0 });
   const stageZoomRef = useRef({ zoom: 1, panX: 0, panY: 0 });
+  // Phase 11 — কমিক সংলাপ বাবল (লাইভ + এক্সপোর্ট) ও কমিক পেজ এক্সপোর্ট
+  const [showBubbles, setShowBubblesState] = useState(true);
+  const [exportBubbles, setExportBubbles] = useState(true);
+  const [comicBusy, setComicBusy] = useState(false);
+  useEffect(() => {
+    setShowBubblesState(localStorage.getItem("thatta.showBubbles") !== "0");
+  }, []);
+  const setShowBubbles = (on: boolean) => {
+    setShowBubblesState(on);
+    localStorage.setItem("thatta.showBubbles", on ? "1" : "0");
+  };
+  useEffect(() => {
+    stageRef.current?.setShowBubbles(showBubbles);
+  }, [showBubbles]);
 
   // ---------- stage lifecycle ----------
   // advanceEpisodeRef: the onFinish callback below is created ONCE, so the
@@ -1206,6 +1227,8 @@ export default function StudioTab({
     maps: ReturnType<typeof buildAudioMaps>[],
     hideTags: boolean,
     hideSubs: boolean,
+    /** Phase 11 — comic speech bubbles replace the subtitle bar */
+    bubbles = false,
   ) => {
     const stage = stageRef.current;
     const canvas = canvasRef.current;
@@ -1235,7 +1258,11 @@ export default function StudioTab({
 
       // ---- cartoon circle wipe OUT: reveal the next scene in a growing circle
       if (trans === "circle" && hasNext && localT > dur - TRANS) {
-        stage.renderExportFrame(localT, { hideNameTags: hideTags, hideSubs });
+        stage.renderExportFrame(localT, {
+          hideNameTags: hideTags || bubbles,
+          hideSubs: hideSubs || bubbles,
+          speechBubbles: bubbles,
+        });
         const k = smooth(Math.max(0, Math.min(1, (localT - (dur - TRANS)) / TRANS)));
         offA.width = canvas.width;
         offA.height = canvas.height;
@@ -1244,7 +1271,11 @@ export default function StudioTab({
         stage.prepareExportScene(nxt.scene, episodeDesigns);
         stage.setDurations(maps[index + 1].durMap);
         stage.setEnvelopes(maps[index + 1].envMap, maps[index + 1].wideMap);
-        stage.renderExportFrame(0, { hideNameTags: hideTags, hideSubs });
+        stage.renderExportFrame(0, {
+          hideNameTags: hideTags || bubbles,
+          hideSubs: hideSubs || bubbles,
+          speechBubbles: bubbles,
+        });
         offB.width = canvas.width;
         offB.height = canvas.height;
         offB.getContext("2d")?.drawImage(canvas, 0, 0);
@@ -1268,7 +1299,11 @@ export default function StudioTab({
         return;
       }
 
-      stage.renderExportFrame(localT, { hideNameTags: hideTags, hideSubs });
+      stage.renderExportFrame(localT, {
+        hideNameTags: hideTags || bubbles,
+        hideSubs: hideSubs || bubbles,
+        speechBubbles: bubbles,
+      });
 
       // ---- fade through black at the boundary (out on this scene, in on next)
       let black = 0;
@@ -1489,6 +1524,7 @@ export default function StudioTab({
         maps,
         !exportTags,
         exportSubs,
+        exportBubbles,
       );
       if (!renderFrame) return;
       const result = await exportVideoWebCodecs(
@@ -1504,7 +1540,11 @@ export default function StudioTab({
           hideNameTags: !exportTags,
           fadeInOut: exportFade,
           titleText: exportTitle,
-          subtitles: exportSubs ? buildSubtitleTrack(exportScenes, timing) : undefined,
+          // bubbles replace the burned subtitle bar when enabled
+          subtitles:
+            exportSubs && !exportBubbles
+              ? buildSubtitleTrack(exportScenes, timing)
+              : undefined,
           onProgress: (done, total, phase) =>
             setExportProgress({ done, total, phase }),
           cancelled: () => cancelExportRef.current,
@@ -1615,6 +1655,119 @@ export default function StudioTab({
       stage.setDurations(active.durMap);
       stage.setEnvelopes(active.envMap, active.wideMap);
       setGifBusy(false);
+      setExportProgress(null);
+    }
+  };
+
+  /** Phase 11 — কমিক পেজ এক্সপোর্ট: printable comic page (JPG / PDF) */
+  const runComicExport = async (fmt: "jpg" | "pdf") => {
+    const stage = stageRef.current;
+    const canvas = canvasRef.current;
+    if (!stage || !canvas) return;
+    if (comicBusy) return;
+    const st = useStudio.getState();
+    const isEpisode = exportScope === "episode" && st.scenes.length > 1;
+    const exportScenes: EpisodeScene[] = isEpisode
+      ? st.scenes
+      : [
+          {
+            id: st.activeSceneId,
+            name: st.scenes.find((es) => es.id === st.activeSceneId)?.name ?? "দৃশ্য",
+            scene,
+          },
+        ];
+    if (exportScenes.every((es) => es.scene.beats.length === 0)) {
+      toast({
+        title: "কোনো দৃশ্য নেই",
+        description: "আগে বিট যোগ করুন, তারপর এক্সপোর্ট করুন।",
+        variant: "destructive",
+      });
+      return;
+    }
+    // the most dialogue-rich moment of each scene reads best as a panel
+    const momentOf = (es: EpisodeScene, durMap: Record<string, number>) => {
+      const spoken = es.scene.beats.filter((b) => b.text.trim());
+      if (spoken.length === 0) {
+        const total = es.scene.beats.reduce(
+          (m, b) => Math.max(m, (b.start ?? 0) + (durMap[b.id] ?? b.duration)),
+          0,
+        );
+        return { t: Math.max(0, total / 2), text: "" };
+      }
+      const best = spoken.reduce((a, b) =>
+        (durMap[b.id] ?? b.duration) > (durMap[a.id] ?? a.duration) ? b : a,
+      );
+      const s0 = best.start ?? 0;
+      const bd = durMap[best.id] ?? best.duration;
+      return { t: Math.max(0.45, Math.min(s0 + 0.6, s0 + bd - 0.3)), text: best.text };
+    };
+    cancelExportRef.current = false;
+    setComicBusy(true);
+    setExportProgress({ done: 0, total: 1, phase: "শুরু হচ্ছে" });
+    stage.stop();
+    try {
+      const maps = exportScenes.map((es) => buildAudioMaps(es.scene));
+      const moments = exportScenes.map((es, i) => momentOf(es, maps[i].durMap));
+      const renderAt = (
+        cv: HTMLCanvasElement,
+        sceneIdx: number,
+        localT: number,
+      ) => {
+        const stg = stageRef.current;
+        if (!stg || cv !== canvasRef.current) return;
+        const es = exportScenes[sceneIdx];
+        stg.prepareExportScene(es.scene, st.designs);
+        stg.setDurations(maps[sceneIdx].durMap);
+        stg.setEnvelopes(maps[sceneIdx].envMap, maps[sceneIdx].wideMap);
+        // bubbles ON, name tags off — panels read like a real comic page
+        stg.renderExportFrame(localT, {
+          hideNameTags: true,
+          hideSubs: true,
+          speechBubbles: true,
+        });
+      };
+      const jpeg = await buildComicPageJpeg(canvas, {
+        title: exportTitle.trim() || "ঠাট্টা কমিক",
+        dateLine: `${new Date().toLocaleDateString("bn-BD", {
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+        })} • ঠাট্টা স্টুডিও`,
+        scenes: exportScenes.map((es, i) => ({
+          name: es.name,
+          text: moments[i].text,
+        })),
+        localTimes: moments.map((m) => m.t),
+        renderAt,
+        onProgress: (done, total, ph) => setExportProgress({ done, total, phase: ph }),
+      });
+      if (fmt === "jpg") {
+        downloadBlob(jpeg, `thatta-comic-${Date.now()}.jpg`);
+        toast({
+          title: "কমিক পেজ তৈরি! 🖼️",
+          description: `${bnNum(Math.min(6, exportScenes.length))}টি প্যানেল সহ কমিক পেজ সেভ হয়েছে — প্রিন্ট বা শেয়ার করুন।`,
+        });
+      } else {
+        const pdf = await jpegToPdfBlob(jpeg, COMIC_W, COMIC_H);
+        downloadBlob(pdf, `thatta-comic-${Date.now()}.pdf`);
+        toast({
+          title: "কমিক PDF তৈরি! 📄",
+          description: "প্রিন্ট-রেডি কমিক পেজ সেভ হয়েছে — A4 কাগজে ছাপুন!",
+        });
+      }
+      setExportOpen(false);
+    } catch {
+      toast({
+        title: "কমিক পেজ তৈরি করা যায়নি",
+        description: "আবার চেষ্টা করুন।",
+        variant: "destructive",
+      });
+    } finally {
+      stage.setScene(scene, designsRef.current);
+      const active = buildAudioMaps(scene);
+      stage.setDurations(active.durMap);
+      stage.setEnvelopes(active.envMap, active.wideMap);
+      setComicBusy(false);
       setExportProgress(null);
     }
   };
@@ -2153,6 +2306,22 @@ export default function StudioTab({
             </div>
             {/* Phase 8 — রেন্ডার মান (অটো/উচ্চ/ব্যাটারি) */}
             <QualityPicker />
+            {/* Phase 11 — কমিক সংলাপ বাবল চালু/বন্ধ */}
+            <Button
+              variant="outline"
+              onClick={() => setShowBubbles(!showBubbles)}
+              title="সংলাপ বাবল — কথা বলা চরিত্রের মাথার উপরে কমিক বাবলে সংলাপ দেখাবে"
+              aria-label="সংলাপ বাবল চালু/বন্ধ"
+              aria-pressed={showBubbles}
+              className={
+                showBubbles
+                  ? "border-amber-400 bg-amber-100 text-amber-900"
+                  : "border-amber-300 text-amber-700"
+              }
+            >
+              <MessageSquare className="h-4 w-4" aria-hidden />
+              <span className="ml-1.5 hidden text-xs font-semibold sm:inline">বাবল</span>
+            </Button>
             <Button
               id="tour-export"
               onClick={openExportDialog}
@@ -3756,6 +3925,21 @@ export default function StudioTab({
                 />
               </div>
 
+              {/* Phase 11 — কমিক সংলাপ বাবল */}
+              <div className="flex items-center justify-between rounded-xl border border-orange-200 bg-orange-50/60 p-3">
+                <div className="space-y-0.5">
+                  <p className="text-sm font-semibold text-orange-900">💬 সংলাপ বাবল (কমিক স্টাইল)</p>
+                  <p className="text-xs text-orange-700">
+                    চরিত্রের মাথার উপরে বাবলে সংলাপ — সাবটাইটেল বারের বদলে
+                  </p>
+                </div>
+                <Switch
+                  checked={exportBubbles}
+                  onCheckedChange={setExportBubbles}
+                  aria-label="সংলাপ বাবল চালু/বন্ধ"
+                />
+              </div>
+
               <div className="space-y-1.5">
                 <Label className="text-xs font-semibold text-amber-900">
                   টাইটেল কার্ড (ঐচ্ছিক)
@@ -3812,6 +3996,27 @@ export default function StudioTab({
                       title={canShareMp4 ? "এক্সপোর্ট করা ভিডিও শেয়ার করুন" : "আগে MP4 এক্সপোর্ট করুন"}
                     >
                       <Share2 className="mr-2 h-4 w-4" aria-hidden /> শেয়ার
+                    </Button>
+                  </div>
+                  {/* Phase 11 — কমিক পেজ এক্সপোর্ট */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => void runComicExport("jpg")}
+                      disabled={comicBusy || exporting || gifBusy}
+                      className="border-orange-300 text-orange-800 hover:bg-orange-50"
+                    >
+                      <ImageIcon className="mr-2 h-4 w-4" aria-hidden />
+                      {comicBusy ? "কমিক হচ্ছে..." : "কমিক ছবি (JPG)"}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => void runComicExport("pdf")}
+                      disabled={comicBusy || exporting || gifBusy}
+                      className="border-orange-300 text-orange-800 hover:bg-orange-50"
+                    >
+                      <FileDown className="mr-2 h-4 w-4" aria-hidden />
+                      {comicBusy ? "কমিক হচ্ছে..." : "কমিক PDF (প্রিন্ট)"}
                     </Button>
                   </div>
                   <p className="text-center text-[11px] text-amber-600">

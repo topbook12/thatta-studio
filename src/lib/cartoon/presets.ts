@@ -105,6 +105,10 @@ export const ACTION_OPTIONS: { id: ActionName; label: string; emoji: string }[] 
   { id: 'carry', label: 'মাথায় বোঝা বইছে', emoji: '📦' },
   { id: 'clap', label: 'হাত তালি দিচ্ছে', emoji: '👏' },
   { id: 'salute', label: 'স্যালুট করছে', emoji: '🫡' },
+  // Phase 11 — expression pack
+  { id: 'hug', label: 'জড়িয়ে ধরছে', emoji: '🫂' },
+  { id: 'sneeze', label: 'হাঁচছে', emoji: '🤧' },
+  { id: 'shrug', label: 'কাঁধ টোলা', emoji: '🤷' },
 ];
 
 /** walk/run এর গতিপথের easing অপশন */
@@ -138,6 +142,9 @@ export const SECONDARY_ACTIONS: { id: ActionName; label: string; emoji: string }
   { id: 'salute', label: 'স্যালুট', emoji: '🫡' },
   { id: 'eat', label: 'মিষ্টি খাচ্ছে', emoji: '😋' },
   { id: 'carry', label: 'মাথায় বোঝা', emoji: '📦' },
+  // Phase 11 — expression pack
+  { id: 'hug', label: 'জড়িয়ে ধরা', emoji: '🫂' },
+  { id: 'shrug', label: 'কাঁধ টোলা', emoji: '🤷' },
 ];
 
 /** গ্লোবাল প্লেব্যাক স্পিড অপশন */
@@ -164,6 +171,10 @@ export const BG_OPTIONS: { id: BgName; label: string }[] = [
   { id: 'station', label: '🚉 রেলস্টেশন' },
   { id: 'cinema', label: '🎥 সিনেমা হল' },
   { id: 'mela', label: '🎡 মেলা' },
+  // Phase 11 — জগৎ প্রসারণ
+  { id: 'bridge', label: '🌉 নদীর সাঁকো' },
+  { id: 'well', label: '🪣 গ্রামের কুয়া' },
+  { id: 'rooftop', label: '🪁 বিকেলের ছাদ' },
 ];
 
 /** হাতে ধরা যায় এমন প্রপ (Sprint 2 + Sprint 4) */
@@ -183,6 +194,11 @@ export const PROP_OPTIONS: { id: PropName; label: string; emoji: string }[] = [
   { id: 'tea', label: 'চায়ের কাপ', emoji: '🍵' },
   { id: 'mobile', label: 'মোবাইল', emoji: '📱' },
   { id: 'bag', label: 'ঝোলা', emoji: '👝' },
+  // Phase 11 — প্রপ প্যাক
+  { id: 'fish', label: 'ইলিশ মাছ', emoji: '🐟' },
+  { id: 'flute', label: 'বাঁশি', emoji: '🪈' },
+  { id: 'dhol', label: 'ঢোল', emoji: '🥁' },
+  { id: 'letter', label: 'চিঠি', emoji: '✉️' },
 ];
 
 /** Phase 5 — ডেকোর লেয়ার picker entries (ground set pieces) */
