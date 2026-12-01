@@ -127,6 +127,22 @@ export type FaceFx =
   | 'blush' // 😊 লজ্জার লালচে ভাব
   | 'zzz'; // 💤 ঘুম
 
+/**
+ * Phase 12 — এমোট এফেক্ট: a manga-style mood icon the user can pin to any
+ * beat. Drawn in screen space above the acting character's head with a
+ * pop-in + bob (pure function of beat time → deterministic in exports).
+ * Omitted = no manual emote (the automatic face FX still run).
+ */
+export type EmoteName =
+  | 'anger' // 💢 রাগের শিরা
+  | 'sweat' // 💦 ঘাম
+  | 'shock' // ❗ চমকে যাওয়া
+  | 'music' // 🎵 সুর
+  | 'love' // ❤️ ভালোবাসা
+  | 'sleep' // 💤 ঘুম
+  | 'joy' // ✨ খুশির ঝলক
+  | 'cry'; // 😢 কান্না
+
 /** A fully-described cartoon character (parts-based). */
 export interface CharacterDesign {
   id: string;
@@ -277,6 +293,11 @@ export interface SceneBeat {
    * Target depth in px (−120..480). Omitted → stay at the current depth.
    */
   moveZ?: number;
+  /**
+   * Phase 12 — manual manga emote pinned to this beat (drawn above the
+   * actor's head). Older saved beats omit → automatic face FX only.
+   */
+  emote?: EmoteName;
 }
 
 /**

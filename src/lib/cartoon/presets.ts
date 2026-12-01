@@ -19,6 +19,7 @@ import type {
   TimeOfDay,
   WeatherFx,
 } from './types';
+import { isEmoteName } from './emotes';
 
 export function newId(): string {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
@@ -419,6 +420,8 @@ export function normalizeScene(scene: Scene): Scene {
           ? b.action2
           : undefined,
       poseOffset: b.poseOffset ? sanitizePoseOffset(b.poseOffset) : undefined,
+      // Phase 12 — manual emote (unknown/garbage ids fall back to auto FX)
+      emote: isEmoteName(b.emote) ? b.emote : undefined,
       speed:
         b.speed != null
           ? Math.max(0.25, Math.min(2.5, b.speed))

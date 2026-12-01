@@ -61,6 +61,7 @@ import {
   ExportCancelled,
   webCodecsAvailable,
   type ExportBeatAudio,
+  type ExportEndCard,
   type ExportSubtitle,
 } from "@/lib/cartoon/exporter";
 import { exportGif } from "@/lib/cartoon/gif-exporter";
@@ -124,6 +125,7 @@ import type {
   CharacterDesign,
   CustomEasing,
   EasingName,
+  EmoteName,
   EpisodeScene,
   PathStyle,
   PoseOffset,
@@ -132,6 +134,7 @@ import type {
   SceneBeat,
   SceneSfxEvent,
 } from "@/lib/cartoon/types";
+import { EMOTE_META } from "@/lib/cartoon/emotes";
 import TimelineEditor, {
   type TimelineActor,
   type TimelineBeat,
@@ -344,6 +347,8 @@ export default function StudioTab({
   const [beatPathStyle, setBeatPathStyle] = useState<PathStyle>("straight");
   const [beatPoseOffset, setBeatPoseOffset] = useState<PoseOffset | undefined>(undefined);
   const [poseEditorOpen, setPoseEditorOpen] = useState(false);
+  // Phase 12 — per-beat emote ("_auto" = no manual emote)
+  const [beatEmote, setBeatEmote] = useState<EmoteName | "_auto">("_auto");
   // TTS voice speaking rate for this line (0.5..2) — Sprint 5
   const [voiceSpeed, setVoiceSpeed] = useState(1);
   // null = auto (end of this actor's track); number = pinned absolute start
@@ -407,6 +412,11 @@ export default function StudioTab({
   const [showBubbles, setShowBubblesState] = useState(true);
   const [exportBubbles, setExportBubbles] = useState(true);
   const [comicBusy, setComicBusy] = useState(false);
+  // Phase 12 — ইউটিউব এন্ড-কার্ড + চ্যানেল ওয়াটারমার্ক
+  const [exportEndCard, setExportEndCard] = useState(false);
+  const [exportChannel, setExportChannel] = useState("");
+  const [exportNext, setExportNext] = useState("");
+  const [exportWatermark, setExportWatermark] = useState("");
   useEffect(() => {
     setShowBubblesState(localStorage.getItem("thatta.showBubbles") !== "0");
   }, []);
@@ -1229,6 +1239,8 @@ export default function StudioTab({
     hideSubs: boolean,
     /** Phase 11 — comic speech bubbles replace the subtitle bar */
     bubbles = false,
+    /** Phase 12 — custom channel watermark for the export */
+    watermark = "",
   ) => {
     const stage = stageRef.current;
     const canvas = canvasRef.current;
@@ -1262,6 +1274,7 @@ export default function StudioTab({
           hideNameTags: hideTags || bubbles,
           hideSubs: hideSubs || bubbles,
           speechBubbles: bubbles,
+          watermark: watermark || undefined,
         });
         const k = smooth(Math.max(0, Math.min(1, (localT - (dur - TRANS)) / TRANS)));
         offA.width = canvas.width;
@@ -1275,6 +1288,7 @@ export default function StudioTab({
           hideNameTags: hideTags || bubbles,
           hideSubs: hideSubs || bubbles,
           speechBubbles: bubbles,
+          watermark: watermark || undefined,
         });
         offB.width = canvas.width;
         offB.height = canvas.height;
@@ -1303,6 +1317,7 @@ export default function StudioTab({
         hideNameTags: hideTags || bubbles,
         hideSubs: hideSubs || bubbles,
         speechBubbles: bubbles,
+        watermark: watermark || undefined,
       });
 
       // ---- fade through black at the boundary (out on this scene, in on next)
@@ -1525,6 +1540,7 @@ export default function StudioTab({
         !exportTags,
         exportSubs,
         exportBubbles,
+        exportWatermark,
       );
       if (!renderFrame) return;
       const result = await exportVideoWebCodecs(
@@ -1540,6 +1556,14 @@ export default function StudioTab({
           hideNameTags: !exportTags,
           fadeInOut: exportFade,
           titleText: exportTitle,
+          // Phase 12 — YouTube end card baked after the last scene
+          endCard:
+            exportEndCard && exportChannel.trim()
+              ? ({
+                  channel: exportChannel.trim(),
+                  next: exportNext.trim() || undefined,
+                } satisfies ExportEndCard)
+              : undefined,
           // bubbles replace the burned subtitle bar when enabled
           subtitles:
             exportSubs && !exportBubbles
@@ -1623,6 +1647,8 @@ export default function StudioTab({
         maps,
         true,
         true,
+        false,
+        exportWatermark,
       );
       if (!renderFrame) return;
       const MAXS = 10;
@@ -1818,6 +1844,7 @@ export default function StudioTab({
         const blob = new Blob(chunks, {
           type: mime ? mime.split(";")[0] : "video/webm",
         });
+        stage.setWatermarkText(null);
         downloadBlob(blob, `thatta-cartoon-${Date.now()}.${ext}`);
         setExporting(false);
         exportingRef.current = false;
@@ -1831,6 +1858,9 @@ export default function StudioTab({
       };
       recorderRef.current = rec;
       rec.start(250);
+      // Phase 12 — the realtime path records the LIVE stage, so the custom
+      // channel watermark is set on the engine itself (restored on stop)
+      stage.setWatermarkText(exportWatermark.trim() || null);
       setExporting(true);
       exportingRef.current = true;
       // episode export = play the whole episode (auto scene-advance is on);
@@ -1888,6 +1918,7 @@ export default function StudioTab({
     setBeatPathStyle("straight");
     setBeatPoseOffset(undefined);
     setPoseEditorOpen(false);
+    setBeatEmote("_auto");
     setVoiceSpeed(1);
     setBeatStart(null);
     stageRef.current?.setEditBeat(null);
@@ -1930,6 +1961,8 @@ export default function StudioTab({
           ? (beatAction2 as ActionName)
           : undefined,
       poseOffset: sanitizePoseOffset(beatPoseOffset ?? {}),
+      // Phase 12 — manual emote ("_auto" → none, automatic face FX only)
+      emote: beatEmote !== "_auto" ? beatEmote : undefined,
       voiceSpeed: voiceSpeed !== 1 ? voiceSpeed : undefined,
     };
     if (editingBeatId) {
@@ -1967,6 +2000,7 @@ export default function StudioTab({
     setBeatAction2(b.action2 ?? "_none");
     setBeatPathStyle(b.pathStyle ?? "straight");
     setBeatPoseOffset(b.poseOffset);
+    setBeatEmote(b.emote ?? "_auto");
     setPoseEditorOpen(!!b.poseOffset);
     setVoiceSpeed(b.voiceSpeed ?? 1);
     setBeatStart(b.start ?? 0);
@@ -3212,6 +3246,12 @@ export default function StudioTab({
                             ✚ {ACTION_OPTIONS.find((a) => a.id === b.action2)?.label}
                           </span>
                         )}
+                        {b.emote && (
+                          <span className="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-800">
+                            {EMOTE_META.find((m) => m.id === b.emote)?.emoji}{" "}
+                            {EMOTE_META.find((m) => m.id === b.emote)?.label}
+                          </span>
+                        )}
                         {b.poseOffset && (
                           <span className="rounded-full bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-800">
                             🦴 পোজ টিউন
@@ -3530,6 +3570,47 @@ export default function StudioTab({
                   </div>
                 </div>
               ) : null}
+
+              {/* Phase 12 — এমোট: মনের ভাব মাথার উপরে */}
+              <div className="space-y-2 rounded-xl border border-rose-200 bg-rose-50/50 p-3">
+                <Label className="text-sm font-semibold text-rose-900">
+                  এমোট — মনের ভাব মাথার উপরে (ঐচ্ছিক)
+                </Label>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setBeatEmote("_auto")}
+                    aria-pressed={beatEmote === "_auto"}
+                    className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 ${
+                      beatEmote === "_auto"
+                        ? "border-rose-600 bg-rose-600 text-white"
+                        : "border-amber-200 bg-white text-amber-900 hover:bg-amber-100"
+                    }`}
+                  >
+                    অটো (ছাড়ুন)
+                  </button>
+                  {EMOTE_META.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setBeatEmote(m.id)}
+                      aria-pressed={beatEmote === m.id}
+                      className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 ${
+                        beatEmote === m.id
+                          ? "border-rose-600 bg-rose-600 text-white"
+                          : "border-amber-200 bg-white text-amber-900 hover:bg-amber-100"
+                      }`}
+                    >
+                      {m.emoji} {m.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[11px] text-rose-700">
+                  {beatEmote === "_auto"
+                    ? "বিট চলাকালীন ক্যারেক্টারের মাথার পাশে ছোট কার্টুন-আইকন ভাসবে — রাগ, ঘাম, ভালোবাসা, ঘুম… ভিডিও/কমিক এক্সপোর্টেও আসবে!"
+                    : `${EMOTE_META.find((m) => m.id === beatEmote)?.emoji} ${EMOTE_META.find((m) => m.id === beatEmote)?.label} — প্লে করে দেখুন!`}
+                </p>
+              </div>
 
               <div className="space-y-2">
                 <div className="flex justify-between">
@@ -3938,6 +4019,63 @@ export default function StudioTab({
                   onCheckedChange={setExportBubbles}
                   aria-label="সংলাপ বাবল চালু/বন্ধ"
                 />
+              </div>
+
+              {/* Phase 12 — ইউটিউব এন্ড-কার্ড */}
+              <div className="space-y-2 rounded-xl border border-rose-200 bg-rose-50/60 p-3">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-semibold text-rose-900">🔔 ইউটিউব এন্ড-কার্ড</p>
+                    <p className="text-xs text-rose-700">
+                      ভিডিওর শেষে ৩.৫ সেকেন্ডের সাবস্ক্রাইব রিমাইন্ডার কার্ড (শুধু MP4-তে)
+                    </p>
+                  </div>
+                  <Switch
+                    checked={exportEndCard}
+                    onCheckedChange={setExportEndCard}
+                    aria-label="এন্ড-কার্ড চালু/বন্ধ"
+                  />
+                </div>
+                {exportEndCard && (
+                  <div className="space-y-2 pt-1">
+                    <Input
+                      value={exportChannel}
+                      onChange={(e) => setExportChannel(e.target.value)}
+                      placeholder="আপনার চ্যানেলের নাম — যেমন: গোপাল ফ্যান টিভি"
+                      className="border-rose-300 bg-white"
+                      aria-label="চ্যানেলের নাম (এন্ড-কার্ড)"
+                    />
+                    <Input
+                      value={exportNext}
+                      onChange={(e) => setExportNext(e.target.value)}
+                      placeholder="পরের পর্বের ঘোষণা (ঐচ্ছিক) — যেমন: মামার বিয়ে বাড়ি"
+                      className="border-rose-200 bg-white"
+                      aria-label="পরের পর্বের ঘোষণা"
+                    />
+                    {exportChannel.trim().length === 0 && (
+                      <p className="text-xs text-rose-600">
+                        এন্ড-কার্ড আসতে চ্যানেলের নাম লিখুন।
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Phase 12 — চ্যানেল ওয়াটারমার্ক */}
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-amber-900">
+                  চ্যানেল ওয়াটারমার্ক (ঐচ্ছিক)
+                </Label>
+                <Input
+                  value={exportWatermark}
+                  onChange={(e) => setExportWatermark(e.target.value)}
+                  placeholder="যেমন: গোপাল ফ্যান টিভি — খালি রাখলে স্টুডিওর ব্যাজ থাকবে"
+                  className="border-amber-300"
+                  aria-label="চ্যানেল ওয়াটারমার্ক"
+                />
+                <p className="text-xs text-amber-600">
+                  লিখলে ভিডিওর কোণে 📺 আপনার চ্যানেলের নাম দেখা যাবে — সব এক্সপোর্টে (MP4/GIF)।
+                </p>
               </div>
 
               <div className="space-y-1.5">

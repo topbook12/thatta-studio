@@ -232,3 +232,37 @@ visually verified (header, panel with rooftop scene + kite + bubble, caption,
 footer); PDF xref offsets byte-verified offline; bridge/well/rooftop all paint
 with living ambience; fish prop follows the hand pose; mobile toolbar collapses
 the bubble toggle to icon-only. `tsc` + `eslint` clean.
+
+---
+
+## 7. Post-v1.1 roadmap — v1.2 (Phase 12)
+
+**Focus:** এমোট এফেক্ট ও ইউটিউব প্যাক — mood icons the user controls, plus
+channel branding + subscribe reminder baked into exports.
+
+- [x] **এমোট এফেক্ট (৮টি)** — per-beat mood icons drawn above the acting
+  character's head: 💢 রাগ, 💦 ঘাম, ❗ চমক, 🎵 সুর, ❤️ ভালোবাসা, 💤 ঘুম,
+  ✨ খুশি, 😢 কান্না. Back-out pop-in + bob + per-emote animation (anger
+  wobble, shock pulse, hearts alternate, Zzz ladder drifts, tears fall).
+  Pure function of beat time + a stable per-actor seed → identical pixels
+  in scrubbing, playback and every export. `src/lib/cartoon/emotes.ts`.
+- [x] **বিট ফর্ম এমোট চিপস** — "এমোট" picker in the beat editor (অটো +
+  8 emotes, aria-pressed chips) with a rose badge in the beat list; saved
+  on the beat (`emote`), sanitized by `normalizeScene` (unknown ids → auto).
+- [x] **এমোট সব এক্সপোর্টে** — MP4, GIF and comic JPG/PDF panels all draw
+  emotes (screen-space beside the head, camera-zoom and character-scale
+  aware; sits clear of the speech bubble).
+- [x] **ইউটিউব এন্ড-কার্ড** — export option bakes a 3.6 s outro after the
+  last scene: warm dark backdrop with drifting embers, 📺 avatar ring,
+  channel name, pulsing red "🔔 সাবস্ক্রাইব করুন" pill with a bell beat
+  flash, optional "পরের পর্ব:" teaser, studio footer; own fade in/out.
+  MP4 only (GIF stays a loop). `drawEndCard` in `exporter.ts`.
+- [x] **চ্যানেল ওয়াটারমার্ক** — optional channel name replaces the studio
+  badge in all exports (MP4 deterministic frames, GIF, and the realtime
+  MediaRecorder path via `setWatermarkText` with restore-on-stop).
+
+**Accept (verified in browser):** anger emote pops beside the speaker on the
+live stage and inside the comic panel; beat list shows the badge; export
+dialog renders the end-card switch + channel inputs + watermark input; end
+card frames render the pulsing pill; watermark swaps the badge. Old saved
+projects load unchanged (emote-less beats stay auto). `tsc` + `eslint` clean.

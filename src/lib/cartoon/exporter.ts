@@ -121,8 +121,22 @@ export interface ExportOptions {
    * is burned into every frame instead.
    */
   subtitles?: ExportSubtitle[];
+  /**
+   * Phase 12 — ইউটিউব এন্ড-কার্ড: an outro card baked after the last scene
+   * (channel name + subscribe reminder + optional next-episode teaser).
+   * Omitted → the video ends where the episode ends.
+   */
+  endCard?: ExportEndCard;
   onProgress?: (done: number, total: number, phase: string) => void;
   cancelled?: () => boolean;
+}
+
+/** Phase 12 — YouTube-style outro card payload */
+export interface ExportEndCard {
+  /** channel/creator name shown under the avatar (required) */
+  channel: string;
+  /** optional "next episode" teaser line */
+  next?: string;
 }
 
 /** one burned-in subtitle cue (Phase 6) */
@@ -147,6 +161,8 @@ export class ExportCancelled extends Error {
 }
 
 const TITLE_CARD_SECONDS = 1.8;
+/** Phase 12 — end-card length (seconds) */
+const END_CARD_SECONDS = 3.6;
 
 /**
  * Render the whole scene frame-by-frame and mux to MP4.
@@ -167,9 +183,13 @@ export async function exportVideoWebCodecs(
   const fps = Math.max(12, Math.min(60, Math.round(opts.fps)));
   const cardDur = opts.titleText.trim() ? TITLE_CARD_SECONDS : 0;
   const subs = (opts.subtitles ?? []).filter((c) => c.text.trim().length > 0);
+  const endCard =
+    opts.endCard && opts.endCard.channel.trim() ? opts.endCard : null;
+  const endDur = endCard ? END_CARD_SECONDS : 0;
   const sceneFrames = Math.max(1, Math.ceil(totalSeconds * fps) + Math.round(fps * 0.4));
   const cardFrames = Math.round(cardDur * fps);
-  const totalFrames = cardFrames + sceneFrames;
+  const endFrames = Math.round(endDur * fps);
+  const totalFrames = cardFrames + sceneFrames + endFrames;
   const totalVideoSeconds = totalFrames / fps;
 
   // ---- pick codecs the browser actually supports ----
@@ -323,37 +343,51 @@ export async function exportVideoWebCodecs(
 
       const videoTime = i / fps;
       const sceneT = Math.max(0, videoTime - cardDur);
-      renderFrame(sceneT);
-      octx.drawImage(canvas, 0, 0, opts.width, opts.height);
+      const sceneEnd = cardFrames + sceneFrames;
 
-      // title card over the first frames
-      if (cardFrames > 0 && i < cardFrames) {
-        drawTitleCard(octx, opts.titleText.trim(), videoTime, cardDur, opts.width, opts.height);
+      if (i >= sceneEnd) {
+        // ---- Phase 12 — YouTube end card (self-contained, own fades) ----
+        drawEndCard(
+          octx,
+          endCard!,
+          videoTime - sceneEnd / fps,
+          endDur,
+          opts.width,
+          opts.height,
+        );
       } else {
-        // Phase 6 — burned-in Bangla subtitle bar (scales with resolution)
-        if (subs.length > 0) {
-          const cue = subs.find((c) => sceneT >= c.start && sceneT < c.end);
-          if (cue) {
-            drawSubtitleBar(
-              octx,
-              cue.text,
-              (sceneT - cue.start) / Math.max(0.001, cue.end - cue.start),
-              opts.width,
-              opts.height,
-            );
+        renderFrame(sceneT);
+        octx.drawImage(canvas, 0, 0, opts.width, opts.height);
+
+        // title card over the first frames
+        if (cardFrames > 0 && i < cardFrames) {
+          drawTitleCard(octx, opts.titleText.trim(), videoTime, cardDur, opts.width, opts.height);
+        } else {
+          // Phase 6 — burned-in Bangla subtitle bar (scales with resolution)
+          if (subs.length > 0) {
+            const cue = subs.find((c) => sceneT >= c.start && sceneT < c.end);
+            if (cue) {
+              drawSubtitleBar(
+                octx,
+                cue.text,
+                (sceneT - cue.start) / Math.max(0.001, cue.end - cue.start),
+                opts.width,
+                opts.height,
+              );
+            }
           }
-        }
-        if (opts.fadeInOut) {
-          let black = 0;
-          if (videoTime < fadeT) black = 1 - videoTime / fadeT;
-          const remain = totalVideoSeconds - videoTime;
-          if (remain < fadeEnd) black = Math.max(black, 1 - remain / fadeEnd);
-          if (black > 0.001) {
-            octx.save();
-            octx.globalAlpha = Math.min(1, black);
-            octx.fillStyle = '#000';
-            octx.fillRect(0, 0, opts.width, opts.height);
-            octx.restore();
+          if (opts.fadeInOut) {
+            let black = 0;
+            if (videoTime < fadeT) black = 1 - videoTime / fadeT;
+            const remain = totalVideoSeconds - videoTime;
+            if (remain < fadeEnd) black = Math.max(black, 1 - remain / fadeEnd);
+            if (black > 0.001) {
+              octx.save();
+              octx.globalAlpha = Math.min(1, black);
+              octx.fillStyle = '#000';
+              octx.fillRect(0, 0, opts.width, opts.height);
+              octx.restore();
+            }
           }
         }
       }
@@ -476,6 +510,116 @@ function clipText(ctx: CanvasRenderingContext2D, text: string, maxW: number): st
   let s = text;
   while (s.length > 1 && ctx.measureText(s + '…').width > maxW) s = s.slice(0, -1);
   return s + '…';
+}
+
+/**
+ * Phase 12 — ইউটিউব এন্ড-কার্ড: warm dark outro with the channel avatar,
+ * a pulsing সাবস্ক্রাইব pill, optional next-episode teaser and drifting
+ * ember particles. Pure function of `t` → identical output every export.
+ */
+function drawEndCard(
+  ctx: CanvasRenderingContext2D,
+  card: { channel: string; next?: string },
+  t: number,
+  dur: number,
+  w: number,
+  h: number,
+) {
+  const alpha = Math.min(1, t / 0.4, Math.max(0, dur - t) / 0.5);
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+
+  // warm dark backdrop + vignette glow
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, '#22120a');
+  bg.addColorStop(0.55, '#3a1d10');
+  bg.addColorStop(1, '#1c0f08');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+  const glow = ctx.createRadialGradient(w / 2, h * 0.38, 10, w / 2, h * 0.38, w * 0.55);
+  glow.addColorStop(0, 'rgba(251, 146, 60, 0.20)');
+  glow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, w, h);
+
+  // drifting ember particles (deterministic)
+  for (let i = 0; i < 26; i++) {
+    const x0 = ((i * 127.3 + 41) % 1) * w;
+    const speed = 18 + ((i * 311.7) % 1) * 26;
+    const y = h - (((i * 71.9) % 1) * h + t * speed) % (h + 60);
+    const r = 1.4 + ((i * 53.3) % 1) * 2.4;
+    ctx.fillStyle = `rgba(251, 176, 96, ${0.12 + ((i * 37.7) % 1) * 0.18})`;
+    ctx.beginPath();
+    ctx.arc(x0, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  // channel avatar (tv in a warm ring)
+  const avY = h * 0.27;
+  ctx.beginPath();
+  ctx.arc(w / 2, avY, h * 0.095, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255, 247, 237, 0.14)';
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = 'rgba(251, 146, 60, 0.85)';
+  ctx.stroke();
+  ctx.font = `700 ${Math.round(h * 0.085)}px "Hind Siliguri", sans-serif`;
+  ctx.fillText('📺', w / 2, avY + h * 0.004);
+
+  // channel name
+  ctx.fillStyle = '#fff7ed';
+  ctx.font = `800 ${Math.round(h * 0.072)}px "Hind Siliguri", sans-serif`;
+  ctx.fillText(clipText(ctx, card.channel.trim(), w * 0.8), w / 2, h * 0.44);
+
+  // pulsing subscribe pill + bell
+  const pillY = h * 0.57;
+  const pulse = 1 + Math.sin(t * 4.4) * 0.045;
+  ctx.save();
+  ctx.translate(w / 2, pillY);
+  ctx.scale(pulse, pulse);
+  const pw = w * 0.46;
+  const ph = h * 0.088;
+  ctx.fillStyle = '#dc2626';
+  ctx.beginPath();
+  ctx.roundRect(-pw / 2, -ph / 2, pw, ph, ph / 2);
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `800 ${Math.round(h * 0.048)}px "Hind Siliguri", sans-serif`;
+  ctx.fillText('🔔 সাবস্ক্রাইব করুন', 0, 1);
+  // ring flash on the bell beat
+  const beat = (t % 1.2) / 1.2;
+  if (beat < 0.3) {
+    ctx.globalAlpha *= (1 - beat / 0.3) * 0.7;
+    ctx.strokeStyle = '#fca5a5';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(-pw / 2 - 8, -ph / 2 - 8, pw + 16, ph + 16, ph / 2 + 8);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // next-episode teaser
+  if (card.next && card.next.trim()) {
+    ctx.fillStyle = 'rgba(253, 186, 116, 0.94)';
+    ctx.font = `600 ${Math.round(h * 0.044)}px "Hind Siliguri", sans-serif`;
+    ctx.fillText(
+      `পরের পর্ব: ${clipText(ctx, card.next.trim(), w * 0.74)}`,
+      w / 2,
+      h * 0.71,
+    );
+  }
+
+  // studio footer
+  ctx.fillStyle = 'rgba(255, 247, 237, 0.55)';
+  ctx.font = `600 ${Math.round(h * 0.032)}px "Hind Siliguri", sans-serif`;
+  ctx.fillText('ঠাট্টা স্টুডিও দিয়ে বানানো 🎬', w / 2, h * 0.92);
+  ctx.restore();
 }
 
 /** word-wrap for the burned subtitle bar (Bangla-friendly, up to 2 lines) */

@@ -31,12 +31,14 @@ import {
   STAGE_H,
   STAGE_W,
   type CharacterDesign,
+  type EmoteName,
   type PlacedCharacter,
   type Scene,
   type SceneBeat,
   type StageCallbacks,
   type StageInteractions,
 } from './types';
+import { drawEmoteIcon, emoteSeed } from './emotes';
 import { densityCount } from '../render-quality';
 
 const D = Math.PI / 180;
@@ -298,9 +300,13 @@ export class CartoonStage {
     hideNameTags: boolean;
     hideSubs?: boolean;
     speechBubbles?: boolean;
+    /** Phase 12 — custom channel watermark text during export */
+    watermark?: string;
   } | null = null;
   /** Phase 11 — comic speech bubbles replace the bottom subtitle bar */
   private showBubbles = true;
+  /** Phase 12 — custom channel watermark (null = studio default) */
+  private watermarkText: string | null = null;
   /** cached cinematic vignette (depends only on stage size) */
   private vignette: CanvasGradient | null = null;
   /** cached scene colour-grade gradients (per background name) */
@@ -355,7 +361,12 @@ export class CartoonStage {
    */
   renderExportFrame(
     t: number,
-    opts?: { hideNameTags?: boolean; hideSubs?: boolean; speechBubbles?: boolean },
+    opts?: {
+      hideNameTags?: boolean;
+      hideSubs?: boolean;
+      speechBubbles?: boolean;
+      watermark?: string;
+    },
   ) {
     // NOTE: empty scenes still render (background + characters) — an episode
     // may contain a pure establishing shot with zero beats.
@@ -371,6 +382,7 @@ export class CartoonStage {
       hideNameTags: !!opts?.hideNameTags,
       hideSubs: !!opts?.hideSubs,
       speechBubbles: !!opts?.speechBubbles,
+      watermark: opts?.watermark,
     };
     this.sceneTime = clamp(t, 0, Math.max(0.001, this.totalDuration() - 0.001));
     this.render();
@@ -471,6 +483,15 @@ export class CartoonStage {
   /** Phase 11 — toggle comic speech bubbles on the live stage */
   setShowBubbles(on: boolean) {
     this.showBubbles = on;
+  }
+
+  /**
+   * Phase 12 — custom channel watermark (e.g. "📺 গোপাল ফ্যান টিভি").
+   * null restores the default studio badge. Used by the realtime
+   * recorder path; the deterministic exporter overrides per frame.
+   */
+  setWatermarkText(text: string | null) {
+    this.watermarkText = text && text.trim() ? text.trim() : null;
   }
 
   /**
@@ -1184,6 +1205,36 @@ export class CartoonStage {
       }
     }
 
+    // Phase 12 — per-beat emotes: the latest-started active beat of each
+    // actor wins; icons draw in screen space beside the head with pop + bob
+    const emoteByUid = new Map<string, { emote: EmoteName; start: number }>();
+    for (const w of active) {
+      if (!w.beat.emote) continue;
+      const cur = emoteByUid.get(w.beat.actorUid);
+      if (!cur || w.start > cur.start) {
+        emoteByUid.set(w.beat.actorUid, { emote: w.beat.emote, start: w.start });
+      }
+    }
+    if (emoteByUid.size > 0) {
+      for (const r of rendered) {
+        const em = emoteByUid.get(r.uid);
+        if (!em) continue;
+        const headX = this.worldToScreenX(r.wx);
+        const headY = this.worldToScreenY(r.gy - 232 * r.s);
+        // sit beside the head (clear of the speech bubble which floats centre)
+        const side = headX < STAGE_W / 2 ? 1 : -1;
+        drawEmoteIcon(
+          ctx,
+          em.emote,
+          headX + side * 54 * r.s * cam.zoom,
+          headY - 6,
+          Math.max(0, this.sceneTime - em.start),
+          emoteSeed(r.uid),
+          r.s * cam.zoom,
+        );
+      }
+    }
+
     // walk-target flag (only while paused + an editable walk beat selected)
     if (!this.playing && this.editBeatId) {
       const w = wins.find((x) => x.beat.id === this.editBeatId);
@@ -1639,7 +1690,9 @@ export class CartoonStage {
     ctx.font = '600 20px "Hind Siliguri", sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    const label = '🎬 ঠাট্টা স্টুডিও';
+    // Phase 12 — a custom channel watermark wins over the studio badge
+    const custom = this.exportOpts?.watermark ?? this.watermarkText;
+    const label = custom ? `📺 ${custom}` : '🎬 ঠাট্টা স্টুডিও';
     const w = ctx.measureText(label).width + 26;
     ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
     ctx.beginPath();
