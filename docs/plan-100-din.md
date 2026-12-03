@@ -266,3 +266,42 @@ live stage and inside the comic panel; beat list shows the badge; export
 dialog renders the end-card switch + channel inputs + watermark input; end
 card frames render the pulsing pill; watermark swaps the badge. Old saved
 projects load unchanged (emote-less beats stay auto). `tsc` + `eslint` clean.
+
+---
+
+## 8. Post-v1.2 roadmap — v1.3 (Phase 13)
+
+**Focus:** পাবলিশ সহকারী ও পর্ব লাইব্রেরি — finish the YouTube upload story
+(v1.2 gave the video itself) and turn the plain load dialog into a real
+episode manager.
+
+- [x] **SRT সাবটাইটেল ডাউনলোড** — the same deterministic cue track that
+  burns into the MP4 exports as a standard SubRip (.srt) sidecar
+  (`src/lib/cartoon/srt.ts`, BOM-prefixed UTF-8, overlaps trimmed, min
+  300 ms cues). One button in the export dialog — instant, offline,
+  scope-aware (episode vs current scene). YouTube's caption editor takes
+  the file as-is → proper Bangla captions + SEO without retyping.
+- [x] **AI পাবলিশ সহকারী** — new toolbar button (hidden offline, Phase 9
+  rule) opens `studio/publish-assistant.tsx`: the episode's spoken lines
+  (speaker-prefixed, ≤40) + project title go to `/api/ai/video-metadata`
+  (server-side ZAI, family-safe system prompt) → 3 clickable Bangla
+  titles (radio-pick), an editable description with hashtags, and 8–12
+  search tags as removable chips — each with a one-tap copy button and a
+  regenerate option. Copy → paste straight into YouTube Studio.
+- [x] **পর্ব লাইব্রেরি সার্চ** — the load dialog gains a Bangla-friendly
+  name filter across BOTH tabs (device + cloud); "মেলেনি" empty states.
+- [x] **পর্ব নাম বদল + কপি** — every project row gets rename + duplicate.
+  Device: `renameLocalProject` (index + stored meta swapped atomically,
+  quota-safe) and `duplicateLocalProject` (new id, "কপি/কপি ২" unique
+  name). Cloud: PUT `/api/projects/[id] { name }` (endpoint already
+  existed) and GET→POST duplicate via `fetchCloudProjects()` refresh.
+  Rename dialog shared by both with Enter-to-submit.
+- [x] **লাইব্রেরি পরিসংখ্যান** — device rows show `X দৃশ্য • Y বিট`
+  (lightweight `localProjectStats` parse, cached per id+updatedAt+size,
+  never throws on corrupted entries).
+
+**Accept (verified in browser):** .srt downloads with correct
+`00:00:01,000 --> …` Bangla cues; publish assistant generates titles/
+description/tags and every copy button works; library search filters both
+tabs; rename persists after reopen; duplicate appears with "(কপি)" suffix
+and loads. `tsc` + `eslint` clean; SW cache `thatta-v16`.

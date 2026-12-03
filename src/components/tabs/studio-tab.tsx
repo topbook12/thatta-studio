@@ -72,14 +72,23 @@ import {
   COMIC_W,
 } from "@/lib/cartoon/comic";
 import PublishDialog from "@/components/studio/publish-dialog";
+import PublishAssistant from "@/components/studio/publish-assistant";
 import ThumbnailDialog from "@/components/studio/thumbnail-dialog";
 import {
   deleteLocalProject,
+  duplicateLocalProject,
   getLocalProject,
   listLocalProjects,
+  localProjectStats,
+  renameLocalProject,
   saveLocalProject,
   type LocalProjectMeta,
 } from "@/lib/local-projects";
+import {
+  cuesToSrt,
+  downloadTextFile,
+  srtFileName,
+} from "@/lib/cartoon/srt";
 import {
   cancelScheduledAutosave,
   flushAutosave,
@@ -147,8 +156,10 @@ import {
   AudioLines,
   BadgeCheck,
   Bot,
+  Captions,
   Cloud,
   Compass,
+  Copy,
   Download,
   FileDown,
   FileText,
@@ -160,6 +171,7 @@ import {
   Keyboard,
   LayoutTemplate,
   Maximize2,
+  Megaphone,
   MessageSquare,
   Mic,
   Palette,
@@ -168,6 +180,7 @@ import {
   Play,
   Redo2,
   Save,
+  Search,
   Share2,
   Square,
   Theater,
@@ -402,6 +415,16 @@ export default function StudioTab({
   const [canShareMp4, setCanShareMp4] = useState(false);
   // Phase 7 — গ্যালারি + project/character file import-export
   const [publishOpen, setPublishOpen] = useState(false);
+  // Phase 13 — AI পাবলিশ সহকারী (ইউটিউব মেটাডেটা), offline হলে লুকানো
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  // Phase 13 — পর্ব লাইব্রেরি: search + rename + duplicate
+  const [librarySearch, setLibrarySearch] = useState("");
+  const [renameTarget, setRenameTarget] = useState<{
+    id: string;
+    name: string;
+    cloud: boolean;
+  } | null>(null);
+  const [renameValue, setRenameValue] = useState("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const charInputRef = useRef<HTMLInputElement | null>(null);
   // Phase 8 — অফলাইন স্টোরেজ ম্যানেজার + স্টেজ pinch-zoom
@@ -2100,7 +2123,15 @@ export default function StudioTab({
 
   const openLoad = () => {
     setLoadOpen(true);
+    setLibrarySearch("");
     setLocalProjects(listLocalProjects());
+    setLoadingProjects(true);
+    setCloudError(false);
+    fetchCloudProjects();
+  };
+
+  /** Phase 13 — reusable cloud list refresh (used by openLoad, rename, duplicate) */
+  const fetchCloudProjects = () => {
     setLoadingProjects(true);
     setCloudError(false);
     fetch("/api/projects")
@@ -2173,6 +2204,140 @@ export default function StudioTab({
       toast({ title: "ডিলিট করা যায়নি", variant: "destructive" });
     }
   };
+
+  // ---------- Phase 13 (v1.3) — পাবলিশ সহকারী + পর্ব লাইব্রেরি ----------
+
+  /** SRT subtitle download — the exact cue track the burn-in draws */
+  const handleSrtExport = () => {
+    const exportScenes =
+      exportScope === "episode"
+        ? scenes
+        : scenes.filter((es) => es.id === activeSceneId);
+    if (exportScenes.length === 0) return;
+    const timing = episodeTiming(exportScenes, (id) => getCachedAudio(id));
+    const cues = buildSubtitleTrack(exportScenes, timing);
+    if (cues.length === 0) {
+      toast({
+        title: "সাবটাইটেল নেই",
+        description: "সংলাপ যোগ করার পর আবার চেষ্টা করুন।",
+        variant: "destructive",
+      });
+      return;
+    }
+    downloadTextFile(
+      srtFileName(projectName || exportTitle || "thatta-cartoon"),
+      cuesToSrt(cues),
+      "application/x-subrip",
+    );
+    toast({
+      title: "সাবটাইটেল ডাউনলোড হয়েছে 📝",
+      description: `${bnNum(cues.length)}টি লাইন — YouTube আপলোডের সময় ক্যাপশন হিসেবে যোগ করুন।`,
+    });
+  };
+
+  /** rename confirm (device + cloud) from the library rename dialog */
+  const handleRenameConfirm = async () => {
+    const t = renameTarget;
+    const clean = renameValue.trim().slice(0, 80);
+    if (!t || !clean) return;
+    if (t.cloud) {
+      try {
+        const res = await fetch(`/api/projects/${t.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: clean }),
+        });
+        if (!res.ok) throw new Error();
+        setProjects((p) =>
+          p.map((x) => (x.id === t.id ? { ...x, name: clean, updatedAt: new Date().toISOString() } : x)),
+        );
+        toast({ title: "নাম বদলেছে ✏️", description: `"${clean}" নাম রাখা হলো।` });
+      } catch {
+        toast({
+          title: "নাম বদলানো যায়নি",
+          description: "ক্লাউড সার্ভার পাওয়া যায়নি।",
+          variant: "destructive",
+        });
+      }
+    } else {
+      const updated = renameLocalProject(t.id, clean);
+      if (updated) {
+        setLocalProjects(listLocalProjects());
+        toast({ title: "নাম বদলেছে ✏️", description: `"${clean}" নাম রাখা হলো।` });
+      } else {
+        toast({ title: "নাম বদলানো যায়নি", variant: "destructive" });
+      }
+    }
+    setRenameTarget(null);
+  };
+
+  const handleDuplicateLocal = (id: string) => {
+    const meta = duplicateLocalProject(id);
+    if (meta) {
+      setLocalProjects(listLocalProjects());
+      toast({
+        title: "কপি তৈরি হয়েছে 📄",
+        description: `"${meta.name}" — লোড করে নতুন পর্ব শুরু করুন।`,
+      });
+    } else {
+      toast({
+        title: "কপি হয়নি",
+        description: "ডিভাইসে জায়গা নেই — পুরনো প্রজেক্ট মুছে আবার চেষ্টা করুন।",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDuplicateCloud = async (p: ProjectMeta) => {
+    try {
+      const res = await fetch(`/api/projects/${p.id}`);
+      if (!res.ok) throw new Error();
+      const j = await res.json();
+      const create = await fetch("/api/projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: `${p.name} (কপি)`, data: j.project.data }),
+      });
+      if (!create.ok) throw new Error();
+      fetchCloudProjects();
+      toast({ title: "কপি তৈরি হয়েছে 📄", description: `"${p.name} (কপি)" ক্লাউডে সেভ হলো।` });
+    } catch {
+      toast({
+        title: "কপি হয়নি",
+        description: "ক্লাউড সার্ভার পাওয়া যায়নি।",
+        variant: "destructive",
+      });
+    }
+  };
+
+  /** device library stats, cached by id + updatedAt + size */
+  const localStatsCache = useRef<Map<string, { scenes: number; beats: number }>>(new Map());
+  const statsOfLocal = (p: LocalProjectMeta) => {
+    const key = `${p.id}:${p.updatedAt}:${p.size}`;
+    const hit = localStatsCache.current.get(key);
+    if (hit) return hit;
+    const raw = getLocalProject(p.id);
+    const st = raw ? localProjectStats(raw.data) : { scenes: 0, beats: 0 };
+    localStatsCache.current.set(key, st);
+    return st;
+  };
+
+  /** Phase 13 — Bangla-friendly name search for the library lists */
+  const libraryQuery = librarySearch.trim().toLowerCase();
+  const filteredLocalProjects = useMemo(
+    () =>
+      libraryQuery
+        ? localProjects.filter((p) => p.name.toLowerCase().includes(libraryQuery))
+        : localProjects,
+    [localProjects, libraryQuery],
+  );
+  const filteredCloudProjects = useMemo(
+    () =>
+      libraryQuery
+        ? projects.filter((p) => p.name.toLowerCase().includes(libraryQuery))
+        : projects,
+    [projects, libraryQuery],
+  );
 
   // ---------- Phase 1: template loading + backup restore ----------
   const handleLoadTemplate = (id: string) => {
@@ -2450,6 +2615,17 @@ export default function StudioTab({
               >
                 <Palette className="mr-2 h-4 w-4" aria-hidden /> থাম্বনেইল
               </Button>
+              {/* Phase 13 — AI পাবলিশ সহকারী (offline হলে লুকানো) */}
+              {online && (
+                <Button
+                  variant="outline"
+                  onClick={() => setAssistantOpen(true)}
+                  title="AI ইউটিউব মেটাডেটা — টাইটেল, ডেসক্রিপশন, ট্যাগ"
+                  className="border-amber-300"
+                >
+                  <Megaphone className="mr-2 h-4 w-4" aria-hidden /> পাবলিশ সহায়ক
+                </Button>
+              )}
               {/* Phase 7 — গ্যালারিতে পাবলিশ */}
               <Button
                 onClick={() => setPublishOpen(true)}
@@ -3724,15 +3900,29 @@ export default function StudioTab({
         </DialogContent>
       </Dialog>
 
-      {/* ---------- Load dialog ---------- */}
+      {/* ---------- Load dialog (Phase 13 — পর্ব লাইব্রেরি) ---------- */}
       <Dialog open={loadOpen} onOpenChange={setLoadOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-orange-800">প্রজেক্ট লোড করুন</DialogTitle>
+            <DialogTitle className="text-orange-800">পর্ব লাইব্রেরি</DialogTitle>
             <DialogDescription>
-              ডিভাইসে সেভ করা বা ক্লাউডে সেভ করা প্রজেক্ট থেকে বাছুন।
+              ডিভাইসে বা ক্লাউডে সেভ করা পর্ব খুঁজুন, নাম বদলান, কপি বানান বা লোড করুন।
             </DialogDescription>
           </DialogHeader>
+          {/* Phase 13 — search across both tabs */}
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-amber-400"
+              aria-hidden
+            />
+            <Input
+              value={librarySearch}
+              onChange={(e) => setLibrarySearch(e.target.value)}
+              placeholder="নাম দিয়ে খুঁজুন..."
+              className="border-amber-300 pl-9"
+              aria-label="পর্ব খুঁজুন"
+            />
+          </div>
           <Tabs value={loadTab} onValueChange={setLoadTab}>
             <TabsList className="grid h-auto w-full grid-cols-2">
               <TabsTrigger value="device" className="gap-1.5 py-2 text-sm">
@@ -3750,37 +3940,74 @@ export default function StudioTab({
                     ডিভাইসে কোনো প্রজেক্ট নেই — সেভ ডায়ালগ থেকে &quot;ডিভাইসে সেভ&quot; করুন।
                   </p>
                 )}
-                {localProjects.map((p) => (
-                  <div
-                    key={p.id}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/40 p-2.5"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-amber-950">{p.name}</p>
-                      <p className="text-xs text-amber-600">
-                        💾 অফলাইন • {new Date(p.updatedAt).toLocaleDateString("bn-BD")}
-                      </p>
+                {localProjects.length > 0 &&
+                  filteredLocalProjects.length === 0 && (
+                    <p className="py-6 text-center text-sm text-amber-700">
+                      এই নামে কোনো প্রজেক্ট মেলেনি।
+                    </p>
+                  )}
+                {filteredLocalProjects.map((p) => {
+                  const st = statsOfLocal(p);
+                  return (
+                    <div
+                      key={p.id}
+                      className="rounded-lg border border-emerald-200 bg-emerald-50/40 p-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-amber-950">{p.name}</p>
+                          <p className="text-xs text-amber-600">
+                            💾 অফলাইন • {bnNum(st.scenes)} দৃশ্য • {bnNum(st.beats)} বিট •{" "}
+                            {new Date(p.updatedAt).toLocaleDateString("bn-BD")}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 gap-1.5">
+                          <Button
+                            size="sm"
+                            className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
+                            onClick={() => loadLocalProject(p.id)}
+                          >
+                            লোড
+                          </Button>
+                        </div>
+                      </div>
+                      <div className="mt-2 flex justify-end gap-1.5">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 border-amber-300 px-2 text-amber-800 hover:bg-amber-50"
+                          onClick={() => {
+                            setRenameValue(p.name);
+                            setRenameTarget({ id: p.id, name: p.name, cloud: false });
+                          }}
+                          aria-label={`${p.name} প্রজেক্টের নাম বদলান`}
+                        >
+                          <Pencil className="h-3 w-3" aria-hidden />
+                          <span className="ml-1 text-[11px]">নাম</span>
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 border-amber-300 px-2 text-amber-800 hover:bg-amber-50"
+                          onClick={() => handleDuplicateLocal(p.id)}
+                          aria-label={`${p.name} প্রজেক্টের কপি বানান`}
+                        >
+                          <Copy className="h-3 w-3" aria-hidden />
+                          <span className="ml-1 text-[11px]">কপি</span>
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 border-rose-200 text-rose-700 hover:bg-rose-50"
+                          onClick={() => deleteLocalProjectById(p.id)}
+                          aria-label={`${p.name} প্রজেক্ট ডিলিট করুন`}
+                        >
+                          <Trash2 className="h-3 w-3" aria-hidden />
+                        </Button>
+                      </div>
                     </div>
-                    <div className="flex gap-1.5">
-                      <Button
-                        size="sm"
-                        className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
-                        onClick={() => loadLocalProject(p.id)}
-                      >
-                        লোড
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-8 border-rose-200 text-rose-700 hover:bg-rose-50"
-                        onClick={() => deleteLocalProjectById(p.id)}
-                        aria-label="প্রজেক্ট ডিলিট করুন"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </TabsContent>
 
@@ -3800,33 +4027,68 @@ export default function StudioTab({
                     ক্লাউডে কোনো সেভ করা প্রজেক্ট নেই।
                   </p>
                 )}
-                {projects.map((p) => (
+                {!loadingProjects &&
+                  !cloudError &&
+                  projects.length > 0 &&
+                  filteredCloudProjects.length === 0 && (
+                    <p className="py-6 text-center text-sm text-amber-700">
+                      এই নামে কোনো প্রজেক্ট মেলেনি।
+                    </p>
+                  )}
+                {filteredCloudProjects.map((p) => (
                   <div
                     key={p.id}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-amber-200 p-2.5"
+                    className="rounded-lg border border-amber-200 p-2.5"
                   >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-amber-950">{p.name}</p>
-                      <p className="text-xs text-amber-600">
-                        ☁️ {new Date(p.updatedAt).toLocaleDateString("bn-BD")}
-                      </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-amber-950">{p.name}</p>
+                        <p className="text-xs text-amber-600">
+                          ☁️ {new Date(p.updatedAt).toLocaleDateString("bn-BD")}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 gap-1.5">
+                        <Button
+                          size="sm"
+                          className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
+                          onClick={() => loadProject(p.id)}
+                        >
+                          লোড
+                        </Button>
+                      </div>
                     </div>
-                    <div className="flex gap-1.5">
+                    <div className="mt-2 flex justify-end gap-1.5">
                       <Button
                         size="sm"
-                        className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
-                        onClick={() => loadProject(p.id)}
+                        variant="outline"
+                        className="h-7 border-amber-300 px-2 text-amber-800 hover:bg-amber-50"
+                        onClick={() => {
+                          setRenameValue(p.name);
+                          setRenameTarget({ id: p.id, name: p.name, cloud: true });
+                        }}
+                        aria-label={`${p.name} প্রজেক্টের নাম বদলান`}
                       >
-                        লোড
+                        <Pencil className="h-3 w-3" aria-hidden />
+                        <span className="ml-1 text-[11px]">নাম</span>
                       </Button>
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-8 border-rose-200 text-rose-700 hover:bg-rose-50"
-                        onClick={() => deleteProject(p.id)}
-                        aria-label="প্রজেক্ট ডিলিট করুন"
+                        className="h-7 border-amber-300 px-2 text-amber-800 hover:bg-amber-50"
+                        onClick={() => void handleDuplicateCloud(p)}
+                        aria-label={`${p.name} প্রজেক্টের কপি বানান`}
                       >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                        <Copy className="h-3 w-3" aria-hidden />
+                        <span className="ml-1 text-[11px]">কপি</span>
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 border-rose-200 text-rose-700 hover:bg-rose-50"
+                        onClick={() => deleteProject(p.id)}
+                        aria-label={`${p.name} প্রজেক্ট ডিলিট করুন`}
+                      >
+                        <Trash2 className="h-3 w-3" aria-hidden />
                       </Button>
                     </div>
                   </div>
@@ -3834,6 +4096,47 @@ export default function StudioTab({
               </div>
             </TabsContent>
           </Tabs>
+        </DialogContent>
+      </Dialog>
+
+      {/* ---------- Phase 13 — rename dialog ---------- */}
+      <Dialog
+        open={renameTarget !== null}
+        onOpenChange={(o) => {
+          if (!o) setRenameTarget(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-orange-800">পর্বের নাম বদলান</DialogTitle>
+            <DialogDescription>
+              {renameTarget?.cloud
+                ? "ক্লাউডে সেভ করা পর্বের নাম বদলানো হবে।"
+                : "ডিভাইসে সেভ করা পর্বের নাম বদলানো হবে।"}
+            </DialogDescription>
+          </DialogHeader>
+          <Input
+            value={renameValue}
+            onChange={(e) => setRenameValue(e.target.value)}
+            placeholder="নতুন নাম"
+            className="border-amber-300"
+            aria-label="পর্বের নতুন নাম"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && renameValue.trim()) void handleRenameConfirm();
+            }}
+          />
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setRenameTarget(null)}>
+              বাতিল
+            </Button>
+            <Button
+              onClick={() => void handleRenameConfirm()}
+              disabled={!renameValue.trim()}
+              className="bg-orange-600 text-white hover:bg-orange-700"
+            >
+              নাম রাখুন
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
 
@@ -4094,6 +4397,15 @@ export default function StudioTab({
                 </p>
               </div>
 
+              {/* Phase 13 — SRT সাবটাইটেল সাইডকার (অফলাইনেও, সাথে সাথে) */}
+              <Button
+                variant="outline"
+                onClick={handleSrtExport}
+                className="w-full border-teal-300 text-teal-800 hover:bg-teal-50"
+              >
+                <Captions className="mr-2 h-4 w-4" aria-hidden /> সাবটাইটেল (.srt) ডাউনলোড — YouTube ক্যাপশন
+              </Button>
+
               <div
                 className={`rounded-lg border px-3 py-2 text-xs ${
                   fastExport
@@ -4348,6 +4660,13 @@ export default function StudioTab({
         open={publishOpen}
         onOpenChange={setPublishOpen}
         collectPayload={collectPublishPayload}
+      />
+
+      {/* ---------- Phase 13 — AI পাবলিশ সহকারী ---------- */}
+      <PublishAssistant
+        open={assistantOpen}
+        onOpenChange={setAssistantOpen}
+        projectName={projectName}
       />
 
       {/* ---------- Phase 6 — থাম্বনেইল ডিজাইনার ---------- */}

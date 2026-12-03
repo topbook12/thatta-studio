@@ -64,3 +64,6 @@ tool-results/
 agent-ctx/
 .verify/
 research/
+
+# z container internal artifacts
+.zscripts/

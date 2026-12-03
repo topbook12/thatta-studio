@@ -128,3 +128,104 @@ export function deleteLocalProject(id: string): void {
   }
   writeIndex(readIndex().filter((p) => p.id !== id));
 }
+
+/**
+ * Phase 13 — rename a device project (index + stored meta).
+ * Returns the updated metadata, or null when the id is unknown.
+ */
+export function renameLocalProject(id: string, name: string): LocalProjectMeta | null {
+  if (typeof window === 'undefined') return null;
+  const clean = name.trim().slice(0, 80);
+  if (!clean) return null;
+
+  const index = readIndex();
+  const meta = index.find((p) => p.id === id);
+  if (!meta) return null;
+
+  const updated: LocalProjectMeta = { ...meta, name: clean, updatedAt: Date.now() };
+
+  // stored payload is `meta\0data` — swap the meta prefix in place
+  const raw = window.localStorage.getItem(PROJECT_KEY(id));
+  if (raw) {
+    const sep = raw.indexOf('\u0000');
+    const data = sep === -1 ? '' : raw.slice(sep + 1);
+    try {
+      window.localStorage.setItem(
+        PROJECT_KEY(id),
+        JSON.stringify(updated) + '\u0000' + data,
+      );
+    } catch {
+      return null; // quota hit — do not half-rename
+    }
+  }
+  writeIndex(index.map((p) => (p.id === id ? updated : p)));
+  return updated;
+}
+
+/**
+ * Phase 13 — duplicate a device project under a new id.
+ * The copy keeps the serialized payload untouched. Returns the new
+ * metadata, or null when the source is missing / quota is full.
+ */
+export function duplicateLocalProject(id: string): LocalProjectMeta | null {
+  const src = getLocalProject(id);
+  if (!src) return null;
+
+  const index = readIndex();
+  // "Copy of" suffix stays unique-ish; the save dialog dedupes by exact name
+  let name = `${src.name} (কপি)`;
+  const names = new Set(index.map((p) => p.name));
+  let n = 2;
+  while (names.has(name)) {
+    name = `${src.name} (কপি ${n})`;
+    n += 1;
+  }
+
+  const meta: LocalProjectMeta = {
+    id: newId(),
+    name,
+    updatedAt: Date.now(),
+    size: src.size,
+  };
+  try {
+    window.localStorage.setItem(PROJECT_KEY(meta.id), JSON.stringify(meta) + '\u0000' + src.data);
+  } catch {
+    return null; // quota full — fail cleanly, caller shows a toast
+  }
+  writeIndex([...index, meta].slice(-MAX_PROJECTS));
+  return meta;
+}
+
+/** Phase 13 — lightweight episode stats for the library list. */
+export interface ProjectStats {
+  scenes: number;
+  beats: number;
+}
+
+/**
+ * Count scenes/beats without normalizing — legacy single-scene
+ * projects count as one scene. Never throws.
+ */
+export function localProjectStats(data: string): ProjectStats {
+  try {
+    const parsed = JSON.parse(data) as {
+      scenes?: unknown;
+      scene?: { beats?: unknown };
+    };
+    if (Array.isArray(parsed.scenes)) {
+      let beats = 0;
+      for (const s of parsed.scenes) {
+        const arr = (s as { scene?: { beats?: unknown } })?.scene?.beats;
+        if (Array.isArray(arr)) beats += arr.length;
+      }
+      return { scenes: parsed.scenes.length, beats };
+    }
+    if (parsed.scene) {
+      const beats = Array.isArray(parsed.scene.beats) ? parsed.scene.beats.length : 0;
+      return { scenes: 1, beats };
+    }
+  } catch {
+    /* corrupted entry — show zeros rather than crash the list */
+  }
+  return { scenes: 0, beats: 0 };
+}
