@@ -17,6 +17,12 @@ const createProjectSchema = z.object({
   data: z
     .string()
     .max(MAX_DATA_BYTES, 'data must be at most 2MB'),
+  // Phase 14 — optional series name (episode grouping in the library)
+  series: z
+    .string()
+    .trim()
+    .max(60, 'series must be at most 60 characters')
+    .optional(),
 })
 
 const cloudUnavailable = () =>
@@ -38,6 +44,7 @@ export async function GET() {
       select: {
         id: true,
         name: true,
+        series: true,
         createdAt: true,
         updatedAt: true,
       },
@@ -78,12 +85,12 @@ export async function POST(request: NextRequest) {
   const db = getDb()
   if (!db) return cloudUnavailable()
 
-  const { name, data } = parsed.data
+  const { name, data, series } = parsed.data
 
   try {
     await ensureSchema()
     const project = await db.project.create({
-      data: { name, data },
+      data: { name, data, ...(series ? { series } : {}) },
       select: {
         id: true,
         name: true,

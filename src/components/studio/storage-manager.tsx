@@ -7,9 +7,17 @@
 // মোছার বাটন — সব অফলাইনে কাজ করে।
 // ============================================================
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Database, HardDrive, Mic2, Trash2, Eraser } from 'lucide-react';
+import {
+  Database,
+  HardDrive,
+  Mic2,
+  Trash2,
+  Eraser,
+  FileDown,
+  FileUp,
+} from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -19,11 +27,21 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import {
   listLocalProjects,
   deleteLocalProject,
   type LocalProjectMeta,
 } from '@/lib/local-projects';
+import {
+  buildDeviceBackup,
+  backupFileName,
+  parseBackup,
+  restoreBackup,
+  type BackupEntry,
+  type RestoreMode,
+} from '@/lib/backup';
 import {
   voiceStoreUsage,
   clearVoiceStore,
@@ -49,6 +67,15 @@ function fmtWhen(ms: number): string {
   });
 }
 
+function downloadBlob(blob: Blob, name: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 8000);
+}
+
 interface Usage {
   usage: number;
   quota: number;
@@ -67,6 +94,10 @@ export function StorageManager({
     null,
   );
   const [busy, setBusy] = useState(false);
+  // Phase 14 — full backup archive
+  const restoreInputRef = useRef<HTMLInputElement | null>(null);
+  const [restoreEntries, setRestoreEntries] = useState<BackupEntry[] | null>(null);
+  const [restoreMode, setRestoreMode] = useState<RestoreMode>('merge');
 
   const refresh = useCallback(() => {
     setProjects(listLocalProjects());
@@ -95,6 +126,57 @@ export function StorageManager({
     deleteLocalProject(p.id);
     toast.success(`"${p.name}" ডিলিট হয়েছে`);
     refresh();
+  };
+
+  // ---------- Phase 14 — ফুল ব্যাকআপ আর্কাইভ ----------
+
+  /** one tap: every device project → one .json archive file */
+  const downloadBackup = () => {
+    const { json, count, bytes } = buildDeviceBackup();
+    if (count === 0) {
+      toast.info('ব্যাকআপ করার মতো কোনো প্রজেক্ট নেই — আগে প্রজেক্ট সেভ করুন।');
+      return;
+    }
+    downloadBlob(
+      new Blob([json], { type: 'application/json' }),
+      backupFileName(),
+    );
+    toast.success(
+      `ব্যাকআপ ডাউনলোড হয়েছে 💾 — ${bn(count)}টি প্রজেক্ট (${fmtBytes(bytes)}) একটি ফাইলে। ফাইলটি নিরাপদে রাখুন — নতুন ফোনেও ফেরানো যাবে।`,
+    );
+  };
+
+  const onRestoreFilePicked = async (file: File) => {
+    const raw = await file.text();
+    const entries = parseBackup(raw);
+    if (!entries) {
+      toast.error(
+        'এটি ঠাট্টা স্টুডিওর ব্যাকআপ ফাইল নয় — ব্যাকআপ ডাউনলোড করা .json ফাইল দিন।',
+      );
+      return;
+    }
+    setRestoreMode('merge');
+    setRestoreEntries(entries);
+  };
+
+  const runRestore = () => {
+    if (!restoreEntries) return;
+    const { restored, skipped, failed } = restoreBackup(restoreEntries, restoreMode);
+    setRestoreEntries(null);
+    refresh();
+    if (restored > 0) {
+      toast.success(
+        `ব্যাকআপ ফেরানো হয়েছে ✅ — ${bn(restored)}টি প্রজেক্ট যোগ হয়েছে${
+          skipped > 0 ? `, ${bn(skipped)}টি আগেই ছিল (বাদ)` : ''
+        }${failed > 0 ? `, ${bn(failed)}টি জায়গার কারণে বাদ` : ''}।`,
+      );
+    } else if (skipped > 0) {
+      toast.info(
+        `সব প্রজেক্ট আগেই এই ডিভাইসে আছে (${bn(skipped)}টি) — নতুন কিছু যোগ হয়নি।`,
+      );
+    } else {
+      toast.error('ব্যাকআপ ফেরানো যায়নি — ডিভাইসে জায়গা নেই হতে পারে।');
+    }
   };
 
   /** one tap: keep the 5 newest projects, delete the rest */
@@ -167,6 +249,115 @@ export function StorageManager({
                   : 'এখনো নিরাপদ'}
               </p>
             </>
+          )}
+        </div>
+
+        {/* ---------- Phase 14 — ফুল ব্যাকআপ আর্কাইভ ---------- */}
+        <div className="space-y-3 rounded-xl border border-teal-200 bg-teal-50/50 p-4">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-semibold text-teal-900">
+              🗄 ফুল ব্যাকআপ (সব প্রজেক্ট এক ফাইলে)
+            </p>
+            {projects.length > 0 && (
+              <span className="text-xs font-medium text-teal-700">
+                {bn(projects.length)}টি প্রজেক্ট
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-teal-700">
+            ফোন হারালে বা জায়গা শেষ হলেও কাজ বাঁচবে — সব প্রজেক্ট একটি .json
+            ফাইলে ডাউনলোড করে রাখুন, যেকোনো ডিভাইসে ফেরত আনুন (অফলাইনেও চলে)।
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              size="sm"
+              onClick={downloadBackup}
+              className="bg-teal-700 text-white hover:bg-teal-800"
+            >
+              <FileDown className="mr-1.5 h-4 w-4" aria-hidden /> ব্যাকআপ নিন
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => restoreInputRef.current?.click()}
+              className="border-teal-300 text-teal-800 hover:bg-teal-100"
+            >
+              <FileUp className="mr-1.5 h-4 w-4" aria-hidden /> ব্যাকআপ ফেরান
+            </Button>
+          </div>
+          <input
+            ref={restoreInputRef}
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            aria-label="ব্যাকআপ ফাইল বাছুন"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (f) void onRestoreFilePicked(f);
+            }}
+          />
+
+          {/* restore preview + mode pick */}
+          {restoreEntries && (
+            <div className="space-y-3 rounded-lg border border-teal-300 bg-white p-3">
+              <p className="text-sm font-semibold text-teal-900">
+                ব্যাকআপে {bn(restoreEntries.length)}টি প্রজেক্ট পাওয়া গেছে
+                <span className="block text-xs font-normal text-teal-700">
+                  সর্বশেষ সম্পাদনা:{' '}
+                  {fmtWhen(
+                    Math.max(...restoreEntries.map((e) => e.updatedAt || 0)),
+                  )}
+                </span>
+              </p>
+              <RadioGroup
+                value={restoreMode}
+                onValueChange={(v) => setRestoreMode(v as RestoreMode)}
+                className="gap-2"
+              >
+                <div className="flex items-start gap-2">
+                  <RadioGroupItem value="merge" id="restore-merge" className="mt-0.5" />
+                  <Label
+                    htmlFor="restore-merge"
+                    className="cursor-pointer text-sm font-medium text-teal-900"
+                  >
+                    মিলিয়ে ফেরান (নিরাপদ)
+                    <span className="block text-xs font-normal text-teal-600">
+                      আগে থেকে থাকা প্রজেক্ট কিছুই বদলাবে না — শুধু নতুনগুলো যোগ হবে
+                    </span>
+                  </Label>
+                </div>
+                <div className="flex items-start gap-2">
+                  <RadioGroupItem value="replace" id="restore-replace" className="mt-0.5" />
+                  <Label
+                    htmlFor="restore-replace"
+                    className="cursor-pointer text-sm font-medium text-teal-900"
+                  >
+                    সব মুছে ফেরান
+                    <span className="block text-xs font-normal text-rose-600">
+                      এই ডিভাইসের সব প্রজেক্ট মুছে ব্যাকআপেরটাই থাকবে — সাবধান!
+                    </span>
+                  </Label>
+                </div>
+              </RadioGroup>
+              <div className="flex justify-end gap-2">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setRestoreEntries(null)}
+                  className="text-teal-700"
+                >
+                  বাতিল
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={runRestore}
+                  className="bg-teal-700 text-white hover:bg-teal-800"
+                >
+                  ফেরান শুরু করুন
+                </Button>
+              </div>
+            </div>
           )}
         </div>
 

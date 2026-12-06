@@ -82,8 +82,11 @@ import {
   localProjectStats,
   renameLocalProject,
   saveLocalProject,
+  setLocalProjectSeries,
+  upsertLocalProjectRaw,
   type LocalProjectMeta,
 } from "@/lib/local-projects";
+import { applyCastToData } from "@/lib/backup";
 import {
   cuesToSrt,
   downloadTextFile,
@@ -187,6 +190,7 @@ import {
   Trash2,
   Undo2,
   UserPlus,
+  Users,
   Video,
   Volume2,
   X,
@@ -195,6 +199,7 @@ import {
 interface ProjectMeta {
   id: string;
   name: string;
+  series?: string;
   updatedAt: string;
 }
 
@@ -371,6 +376,8 @@ export default function StudioTab({
   const [saveOpen, setSaveOpen] = useState(false);
   const [loadOpen, setLoadOpen] = useState(false);
   const [projectName, setProjectName] = useState("");
+  // Phase 14 — সিরিজ: the loaded/current episode's series tag (library grouping)
+  const [projectSeries, setProjectSeries] = useState("");
   const [projects, setProjects] = useState<ProjectMeta[]>([]);
   const [loadingProjects, setLoadingProjects] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -425,6 +432,19 @@ export default function StudioTab({
     cloud: boolean;
   } | null>(null);
   const [renameValue, setRenameValue] = useState("");
+  // Phase 14 — সিরিজ: per-row series tag editor + library filters + cast sync
+  const [seriesTarget, setSeriesTarget] = useState<{
+    id: string;
+    name: string;
+    cloud: boolean;
+    series: string;
+  } | null>(null);
+  const [seriesValue, setSeriesValue] = useState("");
+  const [localSeriesFilter, setLocalSeriesFilter] = useState<string | null>(null);
+  const [cloudSeriesFilter, setCloudSeriesFilter] = useState<string | null>(null);
+  const [castSyncOpen, setCastSyncOpen] = useState(false);
+  const [castSyncSeries, setCastSyncSeries] = useState("");
+  const [castSyncBusy, setCastSyncBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const charInputRef = useRef<HTMLInputElement | null>(null);
   // Phase 8 — অফলাইন স্টোরেজ ম্যানেজার + স্টেজ pinch-zoom
@@ -440,6 +460,10 @@ export default function StudioTab({
   const [exportChannel, setExportChannel] = useState("");
   const [exportNext, setExportNext] = useState("");
   const [exportWatermark, setExportWatermark] = useState("");
+  // Phase 14 — সিরিজ ইন্ট্রো কার্ড (MP4-এর শুরুতে অ্যানিমেটেড ওপেনিং)
+  const [exportIntro, setExportIntro] = useState(false);
+  const [exportIntroSeries, setExportIntroSeries] = useState("");
+  const [exportIntroEpisode, setExportIntroEpisode] = useState("");
   useEffect(() => {
     setShowBubblesState(localStorage.getItem("thatta.showBubbles") !== "0");
   }, []);
@@ -1246,6 +1270,8 @@ export default function StudioTab({
       return;
     }
     setExportScope(scenes.length > 1 ? "episode" : "scene");
+    // Phase 14 — prefill the intro card from the episode's own series tag
+    setExportIntroSeries(projectSeries.trim());
     setExportOpen(true);
   };
 
@@ -1444,6 +1470,7 @@ export default function StudioTab({
       designs,
       scenes,
       activeSceneId,
+      series: projectSeries,
     };
     downloadBlob(
       new Blob([JSON.stringify(payload)], { type: "application/json" }),
@@ -1463,10 +1490,12 @@ export default function StudioTab({
         designs?: unknown;
         scenes?: unknown;
         activeSceneId?: unknown;
+        series?: unknown;
       };
       const imported = parseProject(JSON.stringify(parsed));
       if (!imported) throw new Error("invalid");
       loadEpisodes(imported.scenes, imported.designs, imported.activeSceneId);
+      setProjectSeries(imported.series ?? "");
       toast({
         title: "প্রজেক্ট ফাইল খোলা হয়েছে 📁",
         description: `${bnNum(imported.scenes.length)}টি দৃশ্য লোড হয়েছে — প্লে করে দেখুন।`,
@@ -1586,6 +1615,18 @@ export default function StudioTab({
                   channel: exportChannel.trim(),
                   next: exportNext.trim() || undefined,
                 } satisfies ExportEndCard)
+              : undefined,
+          // Phase 14 — animated series intro card baked before the title card
+          introCard:
+            exportIntro && exportIntroSeries.trim()
+              ? {
+                  series: exportIntroSeries.trim(),
+                  episode:
+                    exportIntroEpisode.trim() ||
+                    projectName.trim() ||
+                    exportTitle.trim() ||
+                    undefined,
+                }
               : undefined,
           // bubbles replace the burned subtitle bar when enabled
           subtitles:
@@ -2036,10 +2077,10 @@ export default function StudioTab({
 
   // ---------- projects ----------
   const serializeProject = () =>
-    JSON.stringify({ designs, scenes, activeSceneId });
+    JSON.stringify({ designs, scenes, activeSceneId, series: projectSeries });
 
   /**
-   * Parse a saved project: new shape { designs, scenes, activeSceneId }
+   * Parse a saved project: new shape { designs, scenes, activeSceneId, series? }
    * or legacy { designs, scene } (wrapped into a one-scene episode).
    */
   const parseProject = (
@@ -2048,25 +2089,32 @@ export default function StudioTab({
     scenes: EpisodeScene[];
     designs: CharacterDesign[];
     activeSceneId?: string;
+    series?: string;
   } | null => {
     const parsed = JSON.parse(raw) as {
       scene?: Scene;
       scenes?: unknown;
       designs?: CharacterDesign[];
       activeSceneId?: string;
+      series?: unknown;
     };
     if (!parsed.designs) return null;
+    const series =
+      typeof parsed.series === "string" && parsed.series.trim()
+        ? parsed.series.trim().slice(0, 60)
+        : undefined;
     if (Array.isArray(parsed.scenes) && parsed.scenes.length > 0) {
       const normalized = normalizeEpisodes(parsed.scenes, () => scene);
       const activeSceneId = normalized.some((es) => es.id === parsed.activeSceneId)
         ? (parsed.activeSceneId as string)
         : normalized[0].id;
-      return { scenes: normalized, designs: parsed.designs, activeSceneId };
+      return { scenes: normalized, designs: parsed.designs, activeSceneId, series };
     }
     if (parsed.scene) {
       return {
         scenes: normalizeEpisodes([{ id: "legacy", name: "দৃশ্য ১", scene: parsed.scene }], () => scene),
         designs: parsed.designs,
+        series,
       };
     }
     return null;
@@ -2077,7 +2125,7 @@ export default function StudioTab({
       toast({ title: "প্রজেক্টের নাম দিন", variant: "destructive" });
       return;
     }
-    const meta = saveLocalProject(projectName.trim(), serializeProject());
+    const meta = saveLocalProject(projectName.trim(), serializeProject(), projectSeries);
     setLocalProjects(listLocalProjects());
     toast({
       title: "ডিভাইসে সেভ হয়েছে 💾",
@@ -2100,6 +2148,8 @@ export default function StudioTab({
         body: JSON.stringify({
           name: projectName.trim(),
           data: serializeProject(),
+          // Phase 14 — series tag travels with the cloud save too
+          ...(projectSeries.trim() ? { series: projectSeries.trim() } : {}),
         }),
       });
       if (!res.ok) throw new Error("সেভ করা যায়নি");
@@ -2124,6 +2174,8 @@ export default function StudioTab({
   const openLoad = () => {
     setLoadOpen(true);
     setLibrarySearch("");
+    setLocalSeriesFilter(null);
+    setCloudSeriesFilter(null);
     setLocalProjects(listLocalProjects());
     setLoadingProjects(true);
     setCloudError(false);
@@ -2155,10 +2207,13 @@ export default function StudioTab({
       if (parsed) {
         stopForSceneChange();
         loadEpisodes(parsed.scenes, parsed.designs, parsed.activeSceneId);
+        setProjectSeries(p.series ?? parsed.series ?? "");
         setLoadOpen(false);
         toast({
           title: "প্রজেক্ট লোড হয়েছে 📂",
-          description: `${p.name} — ${bnNum(parsed.scenes.length)}টি দৃশ্য`,
+          description: `${p.name} — ${bnNum(parsed.scenes.length)}টি দৃশ্য${
+            p.series ? ` • সিরিজ: ${p.series}` : ""
+          }`,
         });
       } else {
         toast({ title: "ফাইল ভাঙা আছে", variant: "destructive" });
@@ -2182,10 +2237,13 @@ export default function StudioTab({
       if (parsed) {
         stopForSceneChange();
         loadEpisodes(parsed.scenes, parsed.designs, parsed.activeSceneId);
+        setProjectSeries(j.project.series ?? parsed.series ?? "");
         setLoadOpen(false);
         toast({
           title: "প্রজেক্ট লোড হয়েছে 📂",
-          description: `${j.project.name} — ${bnNum(parsed.scenes.length)}টি দৃশ্য`,
+          description: `${j.project.name} — ${bnNum(parsed.scenes.length)}টি দৃশ্য${
+            j.project.series ? ` • সিরিজ: ${j.project.series}` : ""
+          }`,
         });
       } else {
         toast({ title: "ফাইল ভাঙা আছে", variant: "destructive" });
@@ -2271,6 +2329,129 @@ export default function StudioTab({
     setRenameTarget(null);
   };
 
+  /** Phase 14 — series tag confirm (device + cloud) from the library series dialog */
+  const handleSeriesConfirm = async () => {
+    const t = seriesTarget;
+    if (!t) return;
+    const clean = seriesValue.trim().slice(0, 60);
+    if (t.cloud) {
+      try {
+        const res = await fetch(`/api/projects/${t.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ series: clean }),
+        });
+        if (!res.ok) throw new Error();
+        setProjects((p) =>
+          p.map((x) =>
+            x.id === t.id ? { ...x, series: clean || undefined } : x,
+          ),
+        );
+        toast({
+          title: "সিরিজ সেট হয়েছে 🎬",
+          description: clean
+            ? `"${t.name}" এখন "${clean}" সিরিজে।`
+            : `"${t.name}" সিরিজ থেকে সরানো হয়েছে।`,
+        });
+      } catch {
+        toast({
+          title: "সিরিজ সেট হয়নি",
+          description: "ক্লাউড সার্ভার পাওয়া যায়নি।",
+          variant: "destructive",
+        });
+      }
+    } else {
+      const updated = setLocalProjectSeries(t.id, clean);
+      if (updated) {
+        setLocalProjects(listLocalProjects());
+        toast({
+          title: "সিরিজ সেট হয়েছে 🎬",
+          description: clean
+            ? `"${t.name}" এখন "${clean}" সিরিজে।`
+            : `"${t.name}" সিরিজ থেকে সরানো হয়েছে।`,
+        });
+      } else {
+        toast({ title: "সিরিজ সেট হয়নি", variant: "destructive" });
+      }
+    }
+    setSeriesTarget(null);
+  };
+
+  /**
+   * Phase 14 — কাস্ট সিঙ্ক: the CURRENT studio cast goes into every
+   * device + cloud episode of the chosen series. Scenes, timing and
+   * dialogue stay untouched — only the characters' looks update.
+   */
+  const runCastSync = async () => {
+    const target = castSyncSeries.trim();
+    if (!target || castSyncBusy) return;
+    setCastSyncBusy(true);
+    let ok = 0;
+    let fail = 0;
+    try {
+      // device episodes of this series
+      for (const meta of listLocalProjects().filter(
+        (p) => p.series === target,
+      )) {
+        const p = getLocalProject(meta.id);
+        if (!p) continue;
+        const next = applyCastToData(p.data, designs);
+        if (!next) {
+          fail += 1;
+          continue;
+        }
+        if (upsertLocalProjectRaw({ ...meta, size: next.length }, next)) {
+          ok += 1;
+        } else {
+          fail += 1;
+        }
+      }
+      // cloud episodes of this series (skip gracefully when offline)
+      const cloudTargets = projects.filter((p) => p.series === target);
+      for (const p of cloudTargets) {
+        try {
+          const res = await fetch(`/api/projects/${p.id}`);
+          if (!res.ok) throw new Error();
+          const j = await res.json();
+          const next = applyCastToData(j.project.data, designs);
+          if (!next) {
+            fail += 1;
+            continue;
+          }
+          const put = await fetch(`/api/projects/${p.id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ data: next }),
+          });
+          if (!put.ok) throw new Error();
+          ok += 1;
+        } catch {
+          fail += 1;
+        }
+      }
+      setLocalProjects(listLocalProjects());
+      if (ok > 0) {
+        toast({
+          title: "কাস্ট সিঙ্ক শেষ 🎭",
+          description: `"${target}" সিরিজের ${bnNum(ok)}টি পর্বে বর্তমান ক্যারেক্টার বসেছে${
+            fail > 0 ? ` (${bnNum(fail)}টি বাদ — ভাঙা/অফলাইন)` : ""
+          }। সংলাপ ও দৃশ্য অপরিবর্তিত।`,
+        });
+      } else {
+        toast({
+          title: "কিছু বদলায়নি",
+          description: fail > 0
+            ? "পর্বগুলোর ফাইল ভাঙা ছিল বা সার্ভার পাওয়া যায়নি।"
+            : "সেই সিরিজে কোনো সেভ করা পর্ব পাওয়া যায়নি।",
+          variant: "destructive",
+        });
+      }
+      setCastSyncOpen(false);
+    } finally {
+      setCastSyncBusy(false);
+    }
+  };
+
   const handleDuplicateLocal = (id: string) => {
     const meta = duplicateLocalProject(id);
     if (meta) {
@@ -2296,7 +2477,11 @@ export default function StudioTab({
       const create = await fetch("/api/projects", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: `${p.name} (কপি)`, data: j.project.data }),
+        body: JSON.stringify({
+          name: `${p.name} (কপি)`,
+          data: j.project.data,
+          ...(p.series ? { series: p.series } : {}),
+        }),
       });
       if (!create.ok) throw new Error();
       fetchCloudProjects();
@@ -2324,19 +2509,60 @@ export default function StudioTab({
 
   /** Phase 13 — Bangla-friendly name search for the library lists */
   const libraryQuery = librarySearch.trim().toLowerCase();
+  /** Phase 14 — distinct series names per tab (chips for the filter row) */
+  const localSeriesNames = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          localProjects
+            .map((p) => p.series?.trim())
+            .filter((s): s is string => !!s),
+        ),
+      ),
+    [localProjects],
+  );
+  const cloudSeriesNames = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          projects
+            .map((p) => p.series?.trim())
+            .filter((s): s is string => !!s),
+        ),
+      ),
+    [projects],
+  );
   const filteredLocalProjects = useMemo(
     () =>
-      libraryQuery
-        ? localProjects.filter((p) => p.name.toLowerCase().includes(libraryQuery))
-        : localProjects,
-    [localProjects, libraryQuery],
+      localProjects.filter(
+        (p) =>
+          (localSeriesFilter == null || p.series === localSeriesFilter) &&
+          (!libraryQuery || p.name.toLowerCase().includes(libraryQuery)),
+      ),
+    [localProjects, localSeriesFilter, libraryQuery],
   );
   const filteredCloudProjects = useMemo(
     () =>
-      libraryQuery
-        ? projects.filter((p) => p.name.toLowerCase().includes(libraryQuery))
-        : projects,
-    [projects, libraryQuery],
+      projects.filter(
+        (p) =>
+          (cloudSeriesFilter == null || p.series === cloudSeriesFilter) &&
+          (!libraryQuery || p.name.toLowerCase().includes(libraryQuery)),
+      ),
+    [projects, cloudSeriesFilter, libraryQuery],
+  );
+  /** Phase 14 — union of all series names (for the cast-sync picker) */
+  const allSeriesNames = useMemo(
+    () =>
+      Array.from(new Set([...localSeriesNames, ...cloudSeriesNames])).sort(),
+    [localSeriesNames, cloudSeriesNames],
+  );
+  const castSyncDeviceCount = useMemo(
+    () => localProjects.filter((p) => p.series === castSyncSeries.trim()).length,
+    [localProjects, castSyncSeries],
+  );
+  const castSyncCloudCount = useMemo(
+    () => projects.filter((p) => p.series === castSyncSeries.trim()).length,
+    [projects, castSyncSeries],
   );
 
   // ---------- Phase 1: template loading + backup restore ----------
@@ -3838,6 +4064,33 @@ export default function StudioTab({
               className="border-amber-300"
               aria-label="প্রজেক্টের নাম"
             />
+            {/* Phase 14 — সিরিজ নাম: episodes of one series group together */}
+            <div className="space-y-1.5">
+              <Input
+                value={projectSeries}
+                onChange={(e) => setProjectSeries(e.target.value)}
+                placeholder="সিরিজের নাম (ঐচ্ছিক): যেমন — গোপাল ভাঁড় মজা"
+                className="border-teal-300"
+                aria-label="সিরিজের নাম"
+                list="thatta-series-suggestions"
+              />
+              <datalist id="thatta-series-suggestions">
+                {Array.from(
+                  new Set([
+                    ...localProjects.map((p) => p.series).filter(Boolean),
+                    ...projects.map((p) => p.series).filter(Boolean),
+                    ...(projectSeries.trim() ? [projectSeries.trim()] : []),
+                  ]),
+                ).map((s) => (
+                  <option key={s} value={s} />
+                ))}
+              </datalist>
+              <p className="text-[11px] text-teal-700">
+                {projectSeries.trim()
+                  ? `🎬 এই পর্বটি "${projectSeries.trim()}" সিরিজে গোছানো হবে — লাইব্রেরিতে একসাথে পাবেন।`
+                  : "সিরিজ নাম দিলে একই ধরনের পর্বগুলো লাইব্রেরিতে একসাথে গোছানো থাকবে।"}
+              </p>
+            </div>
             <div className="grid grid-cols-2 gap-2.5">
               <Button
                 onClick={handleSaveLocal}
@@ -3923,6 +4176,18 @@ export default function StudioTab({
               aria-label="পর্ব খুঁজুন"
             />
           </div>
+          {/* Phase 14 — কাস্ট সিঙ্ক: এক ক্লিকে বর্তমান ক্যারেক্টার সিরিজের সব পর্বে */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setCastSyncSeries(projectSeries.trim());
+              setCastSyncOpen(true);
+            }}
+            className="w-full border-teal-300 text-teal-800 hover:bg-teal-50"
+          >
+            <Users className="mr-2 h-4 w-4" aria-hidden /> কাস্ট সিঙ্ক — এই ক্যারেক্টার সিরিজের সব পর্বে বসান
+          </Button>
           <Tabs value={loadTab} onValueChange={setLoadTab}>
             <TabsList className="grid h-auto w-full grid-cols-2">
               <TabsTrigger value="device" className="gap-1.5 py-2 text-sm">
@@ -3934,6 +4199,44 @@ export default function StudioTab({
             </TabsList>
 
             <TabsContent value="device" className="mt-3">
+              {/* Phase 14 — সিরিজ ফিল্টার চিপ */}
+              {localSeriesNames.length > 0 && (
+                <div
+                  className="mb-2 flex flex-wrap gap-1.5"
+                  role="group"
+                  aria-label="সিরিজ ফিল্টার"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={localSeriesFilter == null}
+                    onClick={() => setLocalSeriesFilter(null)}
+                    className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-600 ${
+                      localSeriesFilter == null
+                        ? "border-teal-600 bg-teal-600 text-white"
+                        : "border-amber-300 bg-white text-amber-800 hover:bg-amber-50"
+                    }`}
+                  >
+                    সব ({bnNum(localProjects.length)})
+                  </button>
+                  {localSeriesNames.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      aria-pressed={localSeriesFilter === s}
+                      onClick={() =>
+                        setLocalSeriesFilter(localSeriesFilter === s ? null : s)
+                      }
+                      className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-600 ${
+                        localSeriesFilter === s
+                          ? "border-teal-600 bg-teal-600 text-white"
+                          : "border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100"
+                      }`}
+                    >
+                      🎬 {s} ({bnNum(localProjects.filter((p) => p.series === s).length)})
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="thatta-scroll max-h-72 space-y-2 overflow-y-auto pr-1">
                 {localProjects.length === 0 && (
                   <p className="py-6 text-center text-sm text-amber-700">
@@ -3955,7 +4258,17 @@ export default function StudioTab({
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-amber-950">{p.name}</p>
+                          <p className="truncate text-sm font-semibold text-amber-950">
+                            {p.series ? (
+                              <span
+                                className="mr-1.5 inline-block max-w-[10rem] truncate rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 align-middle text-[10px] font-bold text-teal-800"
+                                title={`সিরিজ: ${p.series}`}
+                              >
+                                🎬 {p.series}
+                              </span>
+                            ) : null}
+                            {p.name}
+                          </p>
                           <p className="text-xs text-amber-600">
                             💾 অফলাইন • {bnNum(st.scenes)} দৃশ্য • {bnNum(st.beats)} বিট •{" "}
                             {new Date(p.updatedAt).toLocaleDateString("bn-BD")}
@@ -3972,6 +4285,26 @@ export default function StudioTab({
                         </div>
                       </div>
                       <div className="mt-2 flex justify-end gap-1.5">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 border-teal-300 px-2 text-teal-800 hover:bg-teal-50"
+                          onClick={() => {
+                            setSeriesValue(p.series ?? "");
+                            setSeriesTarget({
+                              id: p.id,
+                              name: p.name,
+                              cloud: false,
+                              series: p.series ?? "",
+                            });
+                          }}
+                          aria-label={`${p.name} পর্বের সিরিজ সেট করুন`}
+                        >
+                          🎬
+                          <span className="ml-1 text-[11px]">
+                            {p.series ? "সিরিজ বদল" : "সিরিজ"}
+                          </span>
+                        </Button>
                         <Button
                           size="sm"
                           variant="outline"
@@ -4012,6 +4345,44 @@ export default function StudioTab({
             </TabsContent>
 
             <TabsContent value="cloud" className="mt-3">
+              {/* Phase 14 — সিরিজ ফিল্টার চিপ (ক্লাউড) */}
+              {cloudSeriesNames.length > 0 && (
+                <div
+                  className="mb-2 flex flex-wrap gap-1.5"
+                  role="group"
+                  aria-label="সিরিজ ফিল্টার (ক্লাউড)"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={cloudSeriesFilter == null}
+                    onClick={() => setCloudSeriesFilter(null)}
+                    className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-600 ${
+                      cloudSeriesFilter == null
+                        ? "border-teal-600 bg-teal-600 text-white"
+                        : "border-amber-300 bg-white text-amber-800 hover:bg-amber-50"
+                    }`}
+                  >
+                    সব ({bnNum(projects.length)})
+                  </button>
+                  {cloudSeriesNames.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      aria-pressed={cloudSeriesFilter === s}
+                      onClick={() =>
+                        setCloudSeriesFilter(cloudSeriesFilter === s ? null : s)
+                      }
+                      className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-600 ${
+                        cloudSeriesFilter === s
+                          ? "border-teal-600 bg-teal-600 text-white"
+                          : "border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100"
+                      }`}
+                    >
+                      🎬 {s} ({bnNum(projects.filter((p) => p.series === s).length)})
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="thatta-scroll max-h-72 space-y-2 overflow-y-auto pr-1">
                 {loadingProjects && (
                   <p className="py-6 text-center text-sm text-amber-700">লোড হচ্ছে...</p>
@@ -4042,7 +4413,17 @@ export default function StudioTab({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-amber-950">{p.name}</p>
+                        <p className="truncate text-sm font-semibold text-amber-950">
+                          {p.series ? (
+                            <span
+                              className="mr-1.5 inline-block max-w-[10rem] truncate rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 align-middle text-[10px] font-bold text-teal-800"
+                              title={`সিরিজ: ${p.series}`}
+                            >
+                              🎬 {p.series}
+                            </span>
+                          ) : null}
+                          {p.name}
+                        </p>
                         <p className="text-xs text-amber-600">
                           ☁️ {new Date(p.updatedAt).toLocaleDateString("bn-BD")}
                         </p>
@@ -4058,6 +4439,26 @@ export default function StudioTab({
                       </div>
                     </div>
                     <div className="mt-2 flex justify-end gap-1.5">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 border-teal-300 px-2 text-teal-800 hover:bg-teal-50"
+                        onClick={() => {
+                          setSeriesValue(p.series ?? "");
+                          setSeriesTarget({
+                            id: p.id,
+                            name: p.name,
+                            cloud: true,
+                            series: p.series ?? "",
+                          });
+                        }}
+                        aria-label={`${p.name} পর্বের সিরিজ সেট করুন`}
+                      >
+                        🎬
+                        <span className="ml-1 text-[11px]">
+                          {p.series ? "সিরিজ বদল" : "সিরিজ"}
+                        </span>
+                      </Button>
                       <Button
                         size="sm"
                         variant="outline"
@@ -4137,6 +4538,128 @@ export default function StudioTab({
               নাম রাখুন
             </Button>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* ---------- Phase 14 — সিরিজ সেট করার ডায়ালগ ---------- */}
+      <Dialog
+        open={seriesTarget !== null}
+        onOpenChange={(o) => {
+          if (!o) setSeriesTarget(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-orange-800">সিরিজ ঠিক করুন</DialogTitle>
+            <DialogDescription>
+              {seriesTarget?.cloud
+                ? `"${seriesTarget?.name}" ক্লাউড পর্বটি কোন সিরিজে থাকবে? খালি রাখলে সিরিজ-বাইরে যাবে।`
+                : `"${seriesTarget?.name}" পর্বটি কোন সিরিজে থাকবে? খালি রাখলে সিরিজ-বাইরে যাবে।`}
+            </DialogDescription>
+          </DialogHeader>
+          <Input
+            value={seriesValue}
+            onChange={(e) => setSeriesValue(e.target.value)}
+            placeholder="সিরিজের নাম — যেমন: গোপাল ভাঁড় মজা"
+            className="border-teal-300"
+            aria-label="সিরিজের নাম"
+            list="thatta-series-suggestions-edit"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") void handleSeriesConfirm();
+            }}
+          />
+          <datalist id="thatta-series-suggestions-edit">
+            {allSeriesNames.map((s) => (
+              <option key={s} value={s} />
+            ))}
+          </datalist>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setSeriesTarget(null)}>
+              বাতিল
+            </Button>
+            <Button
+              onClick={() => void handleSeriesConfirm()}
+              className="bg-teal-700 text-white hover:bg-teal-800"
+            >
+              সিরিজ রাখুন
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* ---------- Phase 14 — কাস্ট সিঙ্ক কনফার্ম ডায়ালগ ---------- */}
+      <Dialog
+        open={castSyncOpen}
+        onOpenChange={(o) => {
+          if (!castSyncBusy) setCastSyncOpen(o);
+        }}
+      >
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-teal-900">🎭 কাস্ট সিঙ্ক — সিরিজের সব পর্বে</DialogTitle>
+            <DialogDescription>
+              স্টুডিওর বর্তমান ক্যারেক্টারের চেহারা ({bnNum(designs.length)}জন) বাছাই করা
+              সিরিজের সব সেভ করা পর্বে বসে যাবে। সংলাপ, দৃশ্য ও টাইমিং — কিছুই বদলাবে না।
+            </DialogDescription>
+          </DialogHeader>
+          {allSeriesNames.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-teal-300 p-4 text-center text-sm text-teal-800">
+              এখনো কোনো সিরিজ নেই — আগে প্রজেক্ট সেভ করার সময় সিরিজের নাম দিন বা
+              লাইব্রেরির 🎬 বাটনে সিরিজ সেট করুন।
+            </p>
+          ) : (
+            <div className="space-y-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-teal-900">
+                  কোন সিরিজে বসানো হবে?
+                </Label>
+                <Select
+                  value={castSyncSeries}
+                  onValueChange={setCastSyncSeries}
+                >
+                  <SelectTrigger
+                    className="border-teal-300"
+                    aria-label="কাস্ট সিঙ্কের সিরিজ বাছুন"
+                  >
+                    <SelectValue placeholder="সিরিজ বাছুন..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {allSeriesNames.map((s) => (
+                      <SelectItem key={s} value={s}>
+                        🎬 {s}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              {castSyncSeries.trim() && (
+                <p className="rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-medium text-teal-800">
+                  পাওয়া গেছে: ডিভাইসে {bnNum(castSyncDeviceCount)}টি + ক্লাউডে{" "}
+                  {bnNum(castSyncCloudCount)}টি পর্ব
+                </p>
+              )}
+              <div className="flex justify-end gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setCastSyncOpen(false)}
+                  disabled={castSyncBusy}
+                >
+                  বাতিল
+                </Button>
+                <Button
+                  onClick={() => void runCastSync()}
+                  disabled={
+                    castSyncBusy ||
+                    !castSyncSeries.trim() ||
+                    castSyncDeviceCount + castSyncCloudCount === 0
+                  }
+                  className="bg-teal-700 text-white hover:bg-teal-800"
+                >
+                  {castSyncBusy ? "সিঙ্ক হচ্ছে..." : "সিঙ্ক শুরু করুন"}
+                </Button>
+              </div>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
 
@@ -4322,6 +4845,46 @@ export default function StudioTab({
                   onCheckedChange={setExportBubbles}
                   aria-label="সংলাপ বাবল চালু/বন্ধ"
                 />
+              </div>
+
+              {/* Phase 14 — সিরিজ ইন্ট্রো কার্ড */}
+              <div className="space-y-2 rounded-xl border border-teal-200 bg-teal-50/60 p-3">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-semibold text-teal-900">🎬 সিরিজ ইন্ট্রো কার্ড</p>
+                    <p className="text-xs text-teal-700">
+                      ভিডিওর শুরুতে ৩ সেকেন্ডের অ্যানিমেটেড ওপেনিং — সিরিজের নাম + পর্ব
+                    </p>
+                  </div>
+                  <Switch
+                    checked={exportIntro}
+                    onCheckedChange={setExportIntro}
+                    aria-label="সিরিজ ইন্ট্রো কার্ড চালু/বন্ধ"
+                  />
+                </div>
+                {exportIntro && (
+                  <div className="space-y-2 pt-1">
+                    <Input
+                      value={exportIntroSeries}
+                      onChange={(e) => setExportIntroSeries(e.target.value)}
+                      placeholder="সিরিজের নাম — যেমন: গোপাল ভাঁড় মজা"
+                      className="border-teal-300 bg-white"
+                      aria-label="ইন্ট্রো কার্ডের সিরিজ নাম"
+                    />
+                    <Input
+                      value={exportIntroEpisode}
+                      onChange={(e) => setExportIntroEpisode(e.target.value)}
+                      placeholder="পর্বের নাম (ঐচ্ছিক) — যেমন: মিথ্যে সাক্ষী"
+                      className="border-teal-200 bg-white"
+                      aria-label="ইন্ট্রো কার্ডের পর্বের নাম"
+                    />
+                    {exportIntroSeries.trim().length === 0 && (
+                      <p className="text-xs text-teal-700">
+                        ইন্ট্রো আসতে সিরিজের নাম লিখুন।
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Phase 12 — ইউটিউব এন্ড-কার্ড */}

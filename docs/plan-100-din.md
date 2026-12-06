@@ -305,3 +305,46 @@ episode manager.
 description/tags and every copy button works; library search filters both
 tabs; rename persists after reopen; duplicate appears with "(কপি)" suffix
 and loads. `tsc` + `eslint` clean; SW cache `thatta-v16`.
+
+---
+
+## 9. Post-v1.3 roadmap — v1.4 (Phase 14)
+
+**Focus:** ব্যাকআপ আর্কাইভ ও সিরিজ স্টুডিও — "ভুল করলেও ভয় নেই" এবার
+ফোন হারালেও দাঁড়ায়, আর এক সিরিজের সব পর্ব একসাথে গোছানো যায়।
+
+- [x] **ফুল ব্যাকআপ আর্কাইভ** — the storage manager gains a "ফুল ব্যাকআপ"
+  card: one tap downloads EVERY device-saved project (payloads + names +
+  series tags + timestamps) as `thatta-backup-YYYY-MM-DD.json`
+  (`src/lib/backup.ts`, `buildDeviceBackup`). Fully offline, instant.
+- [x] **ব্যাকআপ রিস্টোর** — pick a backup file → preview (entry count +
+  newest edit date) → two restore modes: মিলিয়ে ফেরান (merge: skips
+  entries whose id OR name already exists — nothing the user made since
+  the backup is ever overwritten) and সব মুছে ফেরান (replace: wipe then
+  write, danger-labelled). `restoreBackup` preserves original ids,
+  updatedAt and series via the new `upsertLocalProjectRaw` writer.
+- [x] **সিরিজ গোছানো** — a new optional সিরিজ (series) tag on projects:
+  the save dialog takes a series name (with suggestions from existing
+  series), the library dialog shows per-tab সিরিজ filter chips, a 🎬
+  badge on every tagged row, and a per-row "সিরিজ" editor (device:
+  `setLocalProjectSeries`, cloud: `PUT /api/projects/[id] { series }` —
+  new Prisma `Project.series` column). Series travels inside the project
+  payload too, so file export/import keeps it.
+- [x] **কাস্ট সিঙ্ক** — "এই ক্যারেক্টার সিরিজের সব পর্বে বসান": pick a
+  series → the CURRENT studio cast replaces the cast in every device +
+  cloud episode of that series while scenes, dialogue and timing stay
+  untouched (`applyCastToData`). Count preview + busy state + per-file
+  failure tolerance (corrupted payloads skipped, never blocks).
+- [x] **সিরিজ ইন্ট্রো কার্ড (MP4)** — export-dialog switch + series-name
+  input (auto-prefilled from the loaded episode's series): a
+  deterministic 3.2 s animated opening (`drawSeriesIntro` in
+  `exporter.ts`) — warm gradient, drifting sparkles, back-out pop-in of
+  the series name, underline sweep, episode line, studio footer — baked
+  BEFORE the title card; subtitles and timing shift accordingly.
+
+**Accept (verified in browser):** backup download produces a file whose
+restore (merge) re-adds projects without duplicating; series tag set at
+save shows in the library badge + filter chips; cast sync updates the
+target series' episodes without touching beats; export dialog renders the
+intro switch and an MP4 export starts with the animated series card.
+`tsc` + `eslint` clean; SW cache `thatta-v17`.

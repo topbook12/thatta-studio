@@ -34,6 +34,7 @@ model Post {
 model Project {
   id        String   @id @default(cuid())
   name      String
+  series    String?  // Phase 14 — optional series name (episode grouping)
   data      String   // JSON string: { scene, designs }
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

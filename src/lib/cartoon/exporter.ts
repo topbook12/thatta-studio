@@ -127,6 +127,12 @@ export interface ExportOptions {
    * Omitted → the video ends where the episode ends.
    */
   endCard?: ExportEndCard;
+  /**
+   * Phase 14 — সিরিজ ইন্ট্রো কার্ড: an animated opening card baked before
+   * the title card (series name pop-in + underline sweep + episode line).
+   * Omitted → the video starts straight at the title card / first scene.
+   */
+  introCard?: ExportIntroCard;
   onProgress?: (done: number, total: number, phase: string) => void;
   cancelled?: () => boolean;
 }
@@ -137,6 +143,14 @@ export interface ExportEndCard {
   channel: string;
   /** optional "next episode" teaser line */
   next?: string;
+}
+
+/** Phase 14 — animated series intro card payload */
+export interface ExportIntroCard {
+  /** series name, drawn big with a pop-in (required) */
+  series: string;
+  /** optional episode line under the series name */
+  episode?: string;
 }
 
 /** one burned-in subtitle cue (Phase 6) */
@@ -163,6 +177,8 @@ export class ExportCancelled extends Error {
 const TITLE_CARD_SECONDS = 1.8;
 /** Phase 12 — end-card length (seconds) */
 const END_CARD_SECONDS = 3.6;
+/** Phase 14 — series intro-card length (seconds) */
+const INTRO_CARD_SECONDS = 3.2;
 
 /**
  * Render the whole scene frame-by-frame and mux to MP4.
@@ -186,10 +202,14 @@ export async function exportVideoWebCodecs(
   const endCard =
     opts.endCard && opts.endCard.channel.trim() ? opts.endCard : null;
   const endDur = endCard ? END_CARD_SECONDS : 0;
+  const introCard =
+    opts.introCard && opts.introCard.series.trim() ? opts.introCard : null;
+  const introDur = introCard ? INTRO_CARD_SECONDS : 0;
   const sceneFrames = Math.max(1, Math.ceil(totalSeconds * fps) + Math.round(fps * 0.4));
+  const introFrames = Math.round(introDur * fps);
   const cardFrames = Math.round(cardDur * fps);
   const endFrames = Math.round(endDur * fps);
-  const totalFrames = cardFrames + sceneFrames + endFrames;
+  const totalFrames = introFrames + cardFrames + sceneFrames + endFrames;
   const totalVideoSeconds = totalFrames / fps;
 
   // ---- pick codecs the browser actually supports ----
@@ -342,8 +362,8 @@ export async function exportVideoWebCodecs(
       if (opts.cancelled?.()) throw new ExportCancelled();
 
       const videoTime = i / fps;
-      const sceneT = Math.max(0, videoTime - cardDur);
-      const sceneEnd = cardFrames + sceneFrames;
+      const sceneT = Math.max(0, videoTime - introDur - cardDur);
+      const sceneEnd = introFrames + cardFrames + sceneFrames;
 
       if (i >= sceneEnd) {
         // ---- Phase 12 — YouTube end card (self-contained, own fades) ----
@@ -359,9 +379,26 @@ export async function exportVideoWebCodecs(
         renderFrame(sceneT);
         octx.drawImage(canvas, 0, 0, opts.width, opts.height);
 
-        // title card over the first frames
-        if (cardFrames > 0 && i < cardFrames) {
-          drawTitleCard(octx, opts.titleText.trim(), videoTime, cardDur, opts.width, opts.height);
+        // Phase 14 — animated series intro card over the first frames
+        if (introFrames > 0 && i < introFrames) {
+          drawSeriesIntro(
+            octx,
+            introCard!,
+            videoTime,
+            introDur,
+            opts.width,
+            opts.height,
+          );
+        } else if (cardFrames > 0 && i < introFrames + cardFrames) {
+          // title card over the next frames
+          drawTitleCard(
+            octx,
+            opts.titleText.trim(),
+            videoTime - introDur,
+            cardDur,
+            opts.width,
+            opts.height,
+          );
         } else {
           // Phase 6 — burned-in Bangla subtitle bar (scales with resolution)
           if (subs.length > 0) {
@@ -503,6 +540,105 @@ function drawTitleCard(
   ctx.font = `600 ${Math.round(h * 0.055)}px "Hind Siliguri", sans-serif`;
   ctx.fillText('🎬 ঠাট্টা স্টুডিও', w / 2, h * 0.6);
   ctx.restore();
+}
+
+/**
+ * Phase 14 — সিরিজ ইন্ট্রো কার্ড: an animated opening card. Warm
+ * cream-to-amber backdrop, drifting sparkle dots, the series name
+ * popping in with a back-out ease, an underline that sweeps across,
+ * the episode line beneath, and the studio footer. A pure function of
+ * t → identical pixels in every export run (deterministic like the
+ * rest of the exporter).
+ */
+function drawSeriesIntro(
+  ctx: CanvasRenderingContext2D,
+  card: ExportIntroCard,
+  t: number,
+  dur: number,
+  w: number,
+  h: number,
+) {
+  // own fade in (0.3s) / out (0.4s) so it also reads without opts.fadeInOut
+  const alpha = Math.min(1, t / 0.3, Math.max(0, dur - t) / 0.4);
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+
+  // warm vertical gradient backdrop
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, '#fff7ed');
+  bg.addColorStop(0.6, '#ffedd5');
+  bg.addColorStop(1, '#fde8c8');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // decorative sun halo behind the series name
+  const pulse = 1 + Math.sin(t * 2.4) * 0.03;
+  ctx.fillStyle = 'rgba(251, 191, 36, 0.30)';
+  ctx.beginPath();
+  ctx.arc(w * 0.5, h * 0.40, h * 0.24 * pulse, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(251, 191, 36, 0.35)';
+  ctx.beginPath();
+  ctx.arc(w * 0.5, h * 0.40, h * 0.17, 0, Math.PI * 2);
+  ctx.fill();
+
+  // drifting sparkle dots (deterministic)
+  for (let i = 0; i < 22; i++) {
+    const x = ((i * 173.3 + 29) % 1) * w;
+    const speed = 14 + ((i * 271.9) % 1) * 22;
+    const y = h - (((i * 97.1) % 1) * h + t * speed) % (h + 40);
+    const r = 1.2 + ((i * 59.7) % 1) * 2.2;
+    ctx.fillStyle = `rgba(234, 88, 12, ${0.10 + ((i * 43.7) % 1) * 0.16})`;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  // series name — back-out pop-in scale
+  const pop = t < 0.55 ? backOut(t / 0.55) : 1;
+  ctx.save();
+  ctx.translate(w / 2, h * 0.40);
+  ctx.scale(pop, pop);
+  ctx.fillStyle = '#9a3412';
+  ctx.font = `800 ${Math.round(h * 0.125)}px "Hind Siliguri", sans-serif`;
+  ctx.fillText(clipText(ctx, card.series.trim(), w * 0.8), 0, 0);
+  ctx.restore();
+
+  // underline sweep (deterministic progress)
+  const sweep = Math.min(1, Math.max(0, (t - 0.35) / 0.7));
+  const uw = w * 0.34 * sweep;
+  const uy = h * 0.475;
+  ctx.fillStyle = '#ea580c';
+  ctx.beginPath();
+  ctx.roundRect(w / 2 - uw / 2, uy, uw, Math.max(3, h * 0.009), h * 0.005);
+  ctx.fill();
+
+  // episode line
+  if (card.episode && card.episode.trim()) {
+    ctx.fillStyle = '#c2410c';
+    ctx.font = `700 ${Math.round(h * 0.058)}px "Hind Siliguri", sans-serif`;
+    ctx.fillText(
+      clipText(ctx, card.episode.trim(), w * 0.78),
+      w / 2,
+      h * 0.58,
+    );
+  }
+
+  // studio footer
+  ctx.fillStyle = 'rgba(154, 52, 18, 0.62)';
+  ctx.font = `600 ${Math.round(h * 0.034)}px "Hind Siliguri", sans-serif`;
+  ctx.fillText('ঠাট্টা স্টুডিও দিয়ে বানানো 🎬', w / 2, h * 0.9);
+
+  ctx.restore();
+}
+
+/** back-out easing for the intro pop-in (same feel as pose pop-ins) */
+function backOut(x: number): number {
+  const c = 1.70158 + 1;
+  return 1 + c * Math.pow(x - 1, 3) + (c - 1) * Math.pow(x - 1, 2);
 }
 
 function clipText(ctx: CanvasRenderingContext2D, text: string, maxW: number): string {

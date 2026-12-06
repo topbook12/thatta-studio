@@ -20,10 +20,22 @@ const updateProjectSchema = z
       .string()
       .max(MAX_DATA_BYTES, 'data must be at most 2MB')
       .optional(),
+    // Phase 14 — optional series tag (empty string clears it)
+    series: z
+      .string()
+      .trim()
+      .max(60, 'series must be at most 60 characters')
+      .optional(),
   })
-  .refine((value) => value.name !== undefined || value.data !== undefined, {
-    message: 'at least one of "name" or "data" must be provided',
-  })
+  .refine(
+    (value) =>
+      value.name !== undefined ||
+      value.data !== undefined ||
+      value.series !== undefined,
+    {
+      message: 'at least one of "name", "data" or "series" must be provided',
+    },
+  )
 
 type RouteContext = { params: Promise<{ id: string }> }
 
@@ -51,6 +63,7 @@ export async function GET(
       select: {
         id: true,
         name: true,
+        series: true,
         data: true,
         createdAt: true,
         updatedAt: true,
@@ -114,7 +127,13 @@ export async function PUT(
 
     const project = await db.project.update({
       where: { id },
-      data: parsed.data,
+      data: {
+        ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
+        ...(parsed.data.data !== undefined ? { data: parsed.data.data } : {}),
+        ...(parsed.data.series !== undefined
+          ? { series: parsed.data.series || null }
+          : {}),
+      },
       select: {
         id: true,
         name: true,

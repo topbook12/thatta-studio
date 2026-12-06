@@ -16,6 +16,8 @@ export interface LocalProjectMeta {
   updatedAt: number;
   /** serialized project JSON byte size (for future UI) */
   size: number;
+  /** Phase 14 — সিরিজ (optional series name, groups episodes in the library) */
+  series?: string;
 }
 
 export interface LocalProject extends LocalProjectMeta {
@@ -64,14 +66,25 @@ export function listLocalProjects(): LocalProjectMeta[] {
 /**
  * Save (or overwrite, when a project with the same name exists) the
  * serialized project on this device. Returns the fresh metadata.
+ * `series` (Phase 14) tags the episode with a series name — an empty
+ * string clears it, undefined keeps the existing value.
  */
-export function saveLocalProject(name: string, data: string): LocalProjectMeta {
+export function saveLocalProject(
+  name: string,
+  data: string,
+  series?: string,
+): LocalProjectMeta {
   const index = readIndex();
   const existing = index.find((p) => p.name === name);
 
+  const cleanSeries =
+    series === undefined
+      ? existing?.series
+      : series.trim().slice(0, 60) || undefined;
+
   const meta: LocalProjectMeta = existing
-    ? { ...existing, updatedAt: Date.now(), size: data.length }
-    : { id: newId(), name, updatedAt: Date.now(), size: data.length };
+    ? { ...existing, updatedAt: Date.now(), size: data.length, series: cleanSeries }
+    : { id: newId(), name, updatedAt: Date.now(), size: data.length, series: cleanSeries };
 
   // persist the payload first — if the quota is full, evict the oldest
   // OTHER project and retry once before giving up
@@ -186,6 +199,7 @@ export function duplicateLocalProject(id: string): LocalProjectMeta | null {
     name,
     updatedAt: Date.now(),
     size: src.size,
+    series: src.series,
   };
   try {
     window.localStorage.setItem(PROJECT_KEY(meta.id), JSON.stringify(meta) + '\u0000' + src.data);
@@ -194,6 +208,65 @@ export function duplicateLocalProject(id: string): LocalProjectMeta | null {
   }
   writeIndex([...index, meta].slice(-MAX_PROJECTS));
   return meta;
+}
+
+/**
+ * Phase 14 — set (or clear, with an empty string) a device project's
+ * series tag without touching its payload. Returns the updated meta.
+ */
+export function setLocalProjectSeries(id: string, series: string): LocalProjectMeta | null {
+  if (typeof window === 'undefined') return null;
+  const clean = series.trim().slice(0, 60);
+  const index = readIndex();
+  const meta = index.find((p) => p.id === id);
+  if (!meta) return null;
+
+  const updated: LocalProjectMeta = { ...meta, series: clean || undefined };
+  const raw = window.localStorage.getItem(PROJECT_KEY(id));
+  if (raw) {
+    const sep = raw.indexOf('\u0000');
+    const data = sep === -1 ? '' : raw.slice(sep + 1);
+    try {
+      window.localStorage.setItem(
+        PROJECT_KEY(id),
+        JSON.stringify(updated) + '\u0000' + data,
+      );
+    } catch {
+      return null; // quota hit — do not half-write
+    }
+  }
+  writeIndex(index.map((p) => (p.id === id ? updated : p)));
+  return updated;
+}
+
+/**
+ * Phase 14 — restore-time raw writer: upsert a project with its ORIGINAL
+ * id, name, series and updatedAt preserved (used by the backup archive).
+ * Returns false when the quota is full.
+ */
+export function upsertLocalProjectRaw(
+  meta: LocalProjectMeta,
+  data: string,
+): boolean {
+  if (typeof window === 'undefined') return false;
+  const clean: LocalProjectMeta = {
+    id: meta.id,
+    name: String(meta.name ?? 'প্রজেক্ট').slice(0, 80),
+    updatedAt: Number(meta.updatedAt) || Date.now(),
+    size: data.length,
+    ...(meta.series ? { series: String(meta.series).slice(0, 60) } : {}),
+  };
+  try {
+    window.localStorage.setItem(
+      PROJECT_KEY(clean.id),
+      JSON.stringify(clean) + '\u0000' + data,
+    );
+  } catch {
+    return false;
+  }
+  const index = readIndex().filter((p) => p.id !== clean.id);
+  writeIndex([...index, clean].slice(-MAX_PROJECTS));
+  return true;
 }
 
 /** Phase 13 — lightweight episode stats for the library list. */
